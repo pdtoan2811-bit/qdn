@@ -5,6 +5,7 @@
  * open http://localhost:3000/preview to click through the whole UI in a normal
  * browser. The real embedded app lives under /app and is unchanged.
  */
+import { forwardRef } from "react";
 import { Link as RemixLink, Outlet, useLocation, useNavigate } from "@remix-run/react";
 import { AppProvider, Frame, Navigation, Banner, Box } from "@shopify/polaris";
 import enTranslations from "@shopify/polaris/locales/en.json";
@@ -21,20 +22,24 @@ import {
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 // Let Polaris `url` props navigate via Remix (SPA) instead of full reloads.
-function PolarisLink({ url = "", external, children, ...rest }: any) {
+// forwardRef so Polaris's UnstyledLink can attach its ref without warning.
+const PolarisLink = forwardRef<HTMLAnchorElement, any>(function PolarisLink(
+  { url = "", external, children, ...rest },
+  ref,
+) {
   if (external || url.startsWith("http") || url.startsWith("mailto:")) {
     return (
-      <a href={url} target="_blank" rel="noopener noreferrer" {...rest}>
+      <a ref={ref} href={url} target="_blank" rel="noopener noreferrer" {...rest}>
         {children}
       </a>
     );
   }
   return (
-    <RemixLink to={url} {...rest}>
+    <RemixLink ref={ref} to={url} {...rest}>
       {children}
     </RemixLink>
   );
-}
+});
 
 const NAV = [
   { label: "Dashboard", url: "/preview", icon: HomeIcon },

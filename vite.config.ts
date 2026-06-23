@@ -57,7 +57,10 @@ export default defineConfig({
         v3_fetcherPersist: true,
         v3_relativeSplatPath: true,
         v3_throwAbortReason: true,
-        v3_lazyRouteDiscovery: true,
+        // Disabled so client-side navigation never needs a per-click manifest
+        // fetch — avoids "Failed to fetch" in fetchAndApplyManifestPatches when
+        // the dev server restarts under an open tab. Full manifest loads upfront.
+        v3_lazyRouteDiscovery: false,
         v3_singleFetch: false,
         v3_routeConfig: true,
       },
