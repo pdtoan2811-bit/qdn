@@ -219,7 +219,7 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
               }}
               headings={[
                 { title: "Collection" },
-                { title: "Sort" },
+                { title: "Sort Rule" },
                 { title: "Schedule" },
                 { title: "CTR (30d)", alignment: "end" },
                 { title: "Last sorted" },
