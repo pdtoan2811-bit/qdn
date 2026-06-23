@@ -50,7 +50,8 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
   const navigate = useNavigate();
   const [selectedTab, setSelectedTab] = useState(0);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  const [sortIndex, setSortIndex] = useState(0);
+  // Default sort by status: Live → Paused → Draft → Archived (see STATUS_ORDER).
+  const [sortIndex, setSortIndex] = useState(1);
   const [sortDir, setSortDir] = useState<"ascending" | "descending">("ascending");
   const [menuId, setMenuId] = useState<string | null>(null);
 
