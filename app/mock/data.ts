@@ -74,7 +74,7 @@ export const COLLECTIONS: CollectionRow[] = [
   { id: "c-1002", title: "New Arrivals", source: "shopify", membership: "Automated", products: 42, activeRule: "NEWEST", sortStatus: "Live", schedule: "Real-time", ctr: "4.1%", views30d: "9.7k", lastSorted: "Live" },
   { id: "c-1003", title: "Summer Edit", source: "qsortby", membership: "Manual", products: 126, activeRule: "TRENDING", sortStatus: "Testing", schedule: "Hourly", ctr: "4.8%", views30d: "12.1k", lastSorted: "Preview only" },
   { id: "c-1004", title: "Clearance", source: "shopify", membership: "Automated", products: 57, activeRule: "MOST_INVENTORY", sortStatus: "Paused", schedule: "Daily", ctr: "2.9%", views30d: "5.3k", lastSorted: "5 days ago" },
-  { id: "c-1005", title: "Editor's Picks", source: "qsortby", membership: "Manual", products: 18, activeRule: null, sortStatus: "Off", schedule: "Manual", ctr: "3.4%", views30d: "2.2k", lastSorted: "Never" },
+  { id: "c-1005", title: "Editor's Picks", source: "qsortby", membership: "Manual", products: 18, activeRule: "HIGHEST_CTR", sortStatus: "Draft", schedule: "Daily", ctr: "3.4%", views30d: "2.2k", lastSorted: "Never" },
   { id: "c-1006", title: "Trending Now", source: "smart", membership: "Automated", products: 33, activeRule: "HIGHEST_CTR", sortStatus: "Live", schedule: "Real-time", ctr: "6.1%", views30d: "21.8k", lastSorted: "30 minutes ago" },
   { id: "c-1007", title: "Back in Stock", source: "smart", membership: "Automated", products: 29, activeRule: "MOST_INVENTORY", sortStatus: "Draft", schedule: "Hourly", ctr: "3.8%", views30d: "4.6k", lastSorted: "Never" },
   { id: "c-1008", title: "Gift Guide", source: "qsortby", membership: "Manual", products: 24, activeRule: "HIGHEST_REVENUE", sortStatus: "Live", schedule: "Daily", ctr: "4.4%", views30d: "7.0k", lastSorted: "6 hours ago" },
@@ -120,21 +120,25 @@ export const SORT_RUNS: SortRun[] = [
   { id: "run-4", time: "3 days ago, 09:09", signal: "BEST_SELLERS", moved: 21, status: "Success", note: "Initial sort applied" },
 ];
 
+export type RuleStatus = "Active" | "Paused" | "Draft";
+
 export type RuleRow = {
   id: string;
   name: string;
   signal: SortSignal;
   appliesTo: string;
   schedule: "Real-time" | "Hourly" | "Daily" | "Manual";
-  status: "Active" | "Paused";
+  status: RuleStatus;
   lastRun: string;
 };
 
 export const RULES: RuleRow[] = [
   { id: "r-01", name: "Promote best sellers", signal: "BEST_SELLERS", appliesTo: "Best Sellers", schedule: "Daily", status: "Active", lastRun: "2 hours ago" },
-  { id: "r-02", name: "Surface trending products", signal: "TRENDING", appliesTo: "Summer Collection", schedule: "Hourly", status: "Active", lastRun: "40 minutes ago" },
+  { id: "r-02", name: "Surface trending products", signal: "TRENDING", appliesTo: "Summer Edit", schedule: "Hourly", status: "Active", lastRun: "40 minutes ago" },
   { id: "r-03", name: "Newest first", signal: "NEWEST", appliesTo: "New Arrivals", schedule: "Real-time", status: "Active", lastRun: "Live" },
   { id: "r-04", name: "Clear old stock", signal: "MOST_INVENTORY", appliesTo: "Clearance", schedule: "Daily", status: "Paused", lastRun: "5 days ago" },
+  { id: "r-05", name: "Holiday gift ranking", signal: "HIGHEST_REVENUE", appliesTo: "Gift Guide", schedule: "Daily", status: "Draft", lastRun: "Never" },
+  { id: "r-06", name: "Boost new launches", signal: "NEWEST", appliesTo: "Back in Stock", schedule: "Hourly", status: "Draft", lastRun: "Never" },
 ];
 
 export function getRule(id: string) {

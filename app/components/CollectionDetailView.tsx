@@ -86,14 +86,10 @@ export default function CollectionDetailView({
       subtitle={`${collection.membership} collection · ${collection.products} products`}
       primaryAction={primaryAction}
       secondaryActions={[{ content: "Run test" }, { content: "View on storefront" }]}
-      fullWidth
     >
-      {/* Full width up to a cap, then centered — avoids edge-to-edge on wide screens. */}
-      <div style={{ display: "flex", justifyContent: "center" }}>
-        <div style={{ width: "100%", maxWidth: "1280px" }}>
-          <BlockStack gap="400">
-          <LifecycleStepper status={collection.sortStatus} />
-          <AtAGlance collection={collection} />
+      <BlockStack gap="400">
+        <LifecycleStepper status={collection.sortStatus} />
+        <AtAGlance collection={collection} />
 
             <Card padding="0">
               <Tabs tabs={tabs} selected={tab} onSelect={setTab} />
@@ -113,9 +109,7 @@ export default function CollectionDetailView({
                 {tab === 3 && <PreviewTab signal={signal} />}
               </Box>
             </Card>
-          </BlockStack>
-        </div>
-      </div>
+      </BlockStack>
     </Page>
   );
 }

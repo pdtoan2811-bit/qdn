@@ -8,7 +8,9 @@ import {
   Badge,
   Text,
   BlockStack,
+  InlineStack,
   InlineGrid,
+  Icon,
   Modal,
   TextField,
   FormLayout,
@@ -17,10 +19,10 @@ import {
   Banner,
   useIndexResourceState,
 } from "@shopify/polaris";
+import { EditIcon } from "@shopify/polaris-icons";
 
 import {
   COLLECTIONS,
-  collectionsBySource,
   SORT_SIGNALS,
   SOURCE_LABELS,
   SORT_STATUS_META,
@@ -28,11 +30,12 @@ import {
   type CollectionRow,
 } from "../mock/data";
 
-const TABS = [
-  { id: "all", label: "All", source: "all" as const },
-  { id: "shopify", label: "From Shopify", source: "shopify" as const },
-  { id: "qsortby", label: "From qSortBy", source: "qsortby" as const },
-  { id: "smart", label: "Smart collections", source: "smart" as const },
+const TABS: { id: string; label: string; filter: (c: CollectionRow) => boolean }[] = [
+  { id: "all", label: "All", filter: () => true },
+  { id: "shopify", label: "From Shopify", filter: (c) => c.source === "shopify" },
+  { id: "qsortby", label: "From qSortBy", filter: (c) => c.source === "qsortby" },
+  { id: "smart", label: "Smart collections", filter: (c) => c.source === "smart" },
+  { id: "draft", label: "Draft", filter: (c) => c.sortStatus === "Draft" },
 ];
 
 export default function CollectionsView({ basePath = "/app" }: { basePath?: string }) {
@@ -45,26 +48,26 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
 
   const closeModal = useCallback(() => setModalOpen(false), []);
 
-  const activeSource = TABS[selectedTab].source;
-  const rowsData = collectionsBySource(activeSource);
+  const rowsData = COLLECTIONS.filter(TABS[selectedTab].filter);
 
   const tabs = TABS.map((t) => ({
     id: t.id,
     content: t.label,
-    badge: String(collectionsBySource(t.source).length),
+    badge: String(COLLECTIONS.filter(t.filter).length),
     panelID: `panel-${t.id}`,
   }));
 
   // Summary stats across all collections.
   const liveCount = COLLECTIONS.filter((c) => c.sortStatus === "Live").length;
   const testingCount = COLLECTIONS.filter((c) => c.sortStatus === "Testing").length;
-  const offCount = COLLECTIONS.filter((c) => c.sortStatus === "Off").length;
+  const draftCount = COLLECTIONS.filter((c) => c.sortStatus === "Draft").length;
 
   const { selectedResources, allResourcesSelected, handleSelectionChange } =
     useIndexResourceState(rowsData as unknown as { [key: string]: unknown }[]);
 
   const renderRow = (c: CollectionRow, index: number) => {
     const meta = SORT_STATUS_META[c.sortStatus];
+    const isDraft = c.sortStatus === "Draft";
     return (
       <IndexTable.Row
         id={c.id}
@@ -75,9 +78,13 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
       >
         <IndexTable.Cell>
           <BlockStack gap="050">
-            <Text variant="bodyMd" fontWeight="semibold" as="span">
-              {c.title}
-            </Text>
+            {/* Draft collections get a clear visual cue: an edit icon + tinted name. */}
+            <InlineStack gap="150" blockAlign="center" wrap={false}>
+              {isDraft && <Icon source={EditIcon} tone="subdued" />}
+              <Text variant="bodyMd" fontWeight="semibold" as="span" tone={isDraft ? "subdued" : undefined}>
+                {c.title}
+              </Text>
+            </InlineStack>
             <Text variant="bodySm" tone="subdued" as="span">
               {SOURCE_LABELS[c.source]} · {c.membership} · {c.products} products
             </Text>
@@ -112,7 +119,7 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
           <StatTile label="Collections" value={String(COLLECTIONS.length)} />
           <StatTile label="Smart sort live" value={String(liveCount)} tone="success" />
           <StatTile label="In testing" value={String(testingCount)} tone="attention" />
-          <StatTile label="Not optimized" value={String(offCount)} tone="subdued" />
+          <StatTile label="Draft" value={String(draftCount)} tone="subdued" />
         </InlineGrid>
 
         <Card padding="0">
