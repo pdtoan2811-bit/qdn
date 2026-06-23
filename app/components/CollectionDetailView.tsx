@@ -60,43 +60,43 @@ export default function CollectionDetailView({
         secondaryActions={[{ content: "Cancel", url: `${basePath}/collections` }]}
         fullWidth
       >
-        <BlockStack gap="400">
-          <Card>
-            <BlockStack gap="400">
-              <Text as="h3" variant="headingMd">
-                Collection details
-              </Text>
-              <TextField
-                label="Collection name"
-                value={name}
-                onChange={setName}
-                autoComplete="off"
-                placeholder="e.g. Summer Essentials"
-              />
-              <ChoiceList
-                title="How are products added?"
-                choices={[
-                  { label: "Manually — I'll pick products", value: "manual" },
-                  { label: "Automatically — by conditions (tag, type, price…)", value: "automated" },
-                ]}
-                selected={membership}
-                onChange={setMembership}
-              />
-              <Text as="p" variant="bodySm" tone="subdued">
-                Creates a real Shopify collection in your store, then applies the sort below.
-              </Text>
-            </BlockStack>
-          </Card>
-          <SetupTab
-            signal={signal}
-            setSignal={setSignal}
-            schedule={schedule}
-            setSchedule={setSchedule}
-            membership={memb}
-            source="qsortby"
-            hideActions
-          />
-        </BlockStack>
+        <SetupTab
+          signal={signal}
+          setSignal={setSignal}
+          schedule={schedule}
+          setSchedule={setSchedule}
+          membership={memb}
+          source="qsortby"
+          hideActions
+          leadingContent={
+            <Card>
+              <BlockStack gap="400">
+                <Text as="h3" variant="headingMd">
+                  Collection details
+                </Text>
+                <TextField
+                  label="Collection name"
+                  value={name}
+                  onChange={setName}
+                  autoComplete="off"
+                  placeholder="e.g. Summer Essentials"
+                />
+                <ChoiceList
+                  title="How are products added?"
+                  choices={[
+                    { label: "Manually — I'll pick products", value: "manual" },
+                    { label: "Automatically — by conditions (tag, type, price…)", value: "automated" },
+                  ]}
+                  selected={membership}
+                  onChange={setMembership}
+                />
+                <Text as="p" variant="bodySm" tone="subdued">
+                  Creates a real Shopify collection in your store, then applies the sort below.
+                </Text>
+              </BlockStack>
+            </Card>
+          }
+        />
       </Page>
     );
   }
@@ -179,6 +179,7 @@ function SetupTab({
   membership,
   source,
   hideActions = false,
+  leadingContent,
 }: {
   signal: string;
   setSignal: (v: string) => void;
@@ -187,6 +188,7 @@ function SetupTab({
   membership: string;
   source: string;
   hideActions?: boolean;
+  leadingContent?: React.ReactNode;
 }) {
   const [windowPreset, setWindowPreset] = useState("7d");
   const [customVal, setCustomVal] = useState("14");
@@ -227,6 +229,7 @@ function SetupTab({
         {/* Left: three simple steps */}
         <Layout.Section>
           <BlockStack gap="400">
+            {leadingContent}
             <Card>
               <BlockStack gap="200">
                 <Text as="h3" variant="headingMd">
