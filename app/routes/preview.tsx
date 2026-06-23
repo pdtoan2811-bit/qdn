@@ -1,0 +1,82 @@
+/**
+ * Standalone local preview — renders the same Polaris pages WITHOUT Shopify.
+ *
+ * No App Bridge, no authentication, no embedding. Run `npm run preview` and
+ * open http://localhost:3000/preview to click through the whole UI in a normal
+ * browser. The real embedded app lives under /app and is unchanged.
+ */
+import { Link as RemixLink, Outlet, useLocation, useNavigate } from "@remix-run/react";
+import { AppProvider, Frame, Navigation, Banner, Box } from "@shopify/polaris";
+import enTranslations from "@shopify/polaris/locales/en.json";
+import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
+import {
+  HomeIcon,
+  CollectionIcon,
+  SortIcon,
+  ChartVerticalIcon,
+  SettingsIcon,
+  CreditCardIcon,
+} from "@shopify/polaris-icons";
+
+export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
+
+// Let Polaris `url` props navigate via Remix (SPA) instead of full reloads.
+function PolarisLink({ url = "", external, children, ...rest }: any) {
+  if (external || url.startsWith("http") || url.startsWith("mailto:")) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" {...rest}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <RemixLink to={url} {...rest}>
+      {children}
+    </RemixLink>
+  );
+}
+
+const NAV = [
+  { label: "Dashboard", url: "/preview", icon: HomeIcon },
+  { label: "Collections", url: "/preview/collections", icon: CollectionIcon },
+  { label: "Sort Rules", url: "/preview/sort-rules", icon: SortIcon },
+  { label: "Insights", url: "/preview/insights", icon: ChartVerticalIcon },
+  { label: "Settings", url: "/preview/settings", icon: SettingsIcon },
+  { label: "Plans & Billing", url: "/preview/plans", icon: CreditCardIcon },
+];
+
+export default function PreviewLayout() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isActive = (url: string) =>
+    url === "/preview" ? location.pathname === "/preview" : location.pathname.startsWith(url);
+
+  const navMarkup = (
+    <Navigation location={location.pathname}>
+      <Navigation.Section
+        title="Collection Sorter (preview)"
+        items={NAV.map((item) => ({
+          label: item.label,
+          icon: item.icon,
+          selected: isActive(item.url),
+          onClick: () => navigate(item.url),
+        }))}
+      />
+    </Navigation>
+  );
+
+  return (
+    <AppProvider i18n={enTranslations} linkComponent={PolarisLink}>
+      <Frame navigation={navMarkup}>
+        <Box padding="200" background="bg-surface-secondary">
+          <Banner tone="warning">
+            Local preview — Shopify is not connected. Data is mocked. The real embedded app runs
+            under <code>/app</code> via the Shopify CLI.
+          </Banner>
+        </Box>
+        <Outlet />
+      </Frame>
+    </AppProvider>
+  );
+}

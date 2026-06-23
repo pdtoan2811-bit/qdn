@@ -4,6 +4,7 @@
   "scripts": {
     "build": "remix vite:build",
     "dev": "shopify app dev",
+    "preview": "SHOPIFY_API_KEY=preview-local SHOPIFY_API_SECRET=preview-local SCOPES=read_products SHOPIFY_APP_URL=http://localhost:3000 remix vite:dev",
     "config:link": "shopify app config link",
     "generate": "shopify app generate",
     "deploy": "shopify app deploy",
