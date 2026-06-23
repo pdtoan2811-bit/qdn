@@ -16,15 +16,8 @@ import {
   Banner,
   Icon,
   DataTable,
-  Tooltip,
 } from "@shopify/polaris";
-import {
-  DragHandleIcon,
-  ArrowUpIcon,
-  ArrowDownIcon,
-  ChevronRightIcon,
-  PinIcon,
-} from "@shopify/polaris-icons";
+import { ChevronRightIcon } from "@shopify/polaris-icons";
 
 import {
   getCollection,
@@ -32,26 +25,10 @@ import {
   SOURCE_LABELS,
   SORT_STATUS_META,
   SORT_RUNS,
+  PRODUCTS,
   signalLabel,
 } from "../mock/data";
-
-type Product = {
-  id: string;
-  title: string;
-  sales: number;
-  ctr: string;
-  proposedDelta: number; // + moves up, - moves down, in the proposed (smart) order
-  pinned?: boolean;
-};
-
-const BASE_PRODUCTS: Product[] = [
-  { id: "p-1", title: "Aurora Hoodie", sales: 1204, ctr: "5.2%", proposedDelta: 0, pinned: true },
-  { id: "p-2", title: "Drift Sneakers", sales: 986, ctr: "4.8%", proposedDelta: 2 },
-  { id: "p-3", title: "Coastal Tee", sales: 812, ctr: "4.1%", proposedDelta: -1 },
-  { id: "p-4", title: "Pinnacle Cap", sales: 640, ctr: "3.7%", proposedDelta: 3 },
-  { id: "p-5", title: "Summit Jacket", sales: 521, ctr: "3.3%", proposedDelta: -2 },
-  { id: "p-6", title: "Trail Socks", sales: 410, ctr: "2.9%", proposedDelta: 1 },
-];
+import ProductSortTable from "./ProductSortTable";
 
 export default function CollectionDetailView({
   id,
@@ -62,7 +39,6 @@ export default function CollectionDetailView({
 }) {
   const collection = getCollection(id);
   const [tab, setTab] = useState(0);
-  const [order, setOrder] = useState<Product[]>(BASE_PRODUCTS);
   const [signal, setSignal] = useState<string>(collection?.activeRule ?? SORT_SIGNALS[0].value);
   const [schedule, setSchedule] = useState<string>(collection?.schedule ?? "Daily");
 
@@ -78,18 +54,6 @@ export default function CollectionDetailView({
 
   const meta = SORT_STATUS_META[collection.sortStatus];
 
-  const move = (index: number, dir: -1 | 1) => {
-    setOrder((prev) => {
-      const next = [...prev];
-      const target = index + dir;
-      if (target < 0 || target >= next.length) return prev;
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  };
-  const togglePin = (pid: string) =>
-    setOrder((prev) => prev.map((p) => (p.id === pid ? { ...p, pinned: !p.pinned } : p)));
-
   // Primary action shifts with the lifecycle.
   const primaryAction =
     collection.sortStatus === "Live"
@@ -98,11 +62,12 @@ export default function CollectionDetailView({
         ? { content: "Go live" }
         : { content: "Apply smart sort" };
 
+  // Preview & test is the far-right (last) step before going live.
   const tabs = [
     { id: "setup", content: "Setup" },
-    { id: "preview", content: "Preview & test" },
     { id: "manual", content: "Manual order" },
     { id: "activity", content: "Activity" },
+    { id: "preview", content: "Preview & test" },
   ];
 
   return (
@@ -139,9 +104,9 @@ export default function CollectionDetailView({
                     source={collection.source}
                   />
                 )}
-                {tab === 1 && <PreviewTab order={order} signal={signal} />}
-                {tab === 2 && <ManualTab order={order} move={move} togglePin={togglePin} />}
-                {tab === 3 && <ActivityTab />}
+                {tab === 1 && <ProductSortTable />}
+                {tab === 2 && <ActivityTab />}
+                {tab === 3 && <PreviewTab signal={signal} />}
               </Box>
             </Card>
           </BlockStack>
@@ -273,10 +238,15 @@ function SetupTab({
   );
 }
 
-/* ---------- Tab 2: Preview & test (debug) ---------- */
+/* ---------- Last tab: Preview & test (final dry-run before going live) ---------- */
 
-function PreviewTab({ order, signal }: { order: Product[]; signal: string }) {
-  const proposed = [...order].sort((a, b) => b.sales - a.sales);
+function PreviewTab({ signal }: { signal: string }) {
+  const current = PRODUCTS;
+  const proposed = [...PRODUCTS].sort((a, b) => b.sold - a.sold);
+  // Movement delta vs the current order (+ = moves up).
+  const currentIndex: Record<string, number> = {};
+  current.forEach((p, i) => (currentIndex[p.id] = i));
+
   return (
     <BlockStack gap="400">
       <Banner tone="info">
@@ -295,8 +265,8 @@ function PreviewTab({ order, signal }: { order: Product[]; signal: string }) {
             <Text as="span" variant="bodySm" tone="subdued">
               Current order
             </Text>
-            {order.map((p, i) => (
-              <OrderLine key={p.id} pos={i + 1} title={p.title} meta={`${p.sales} sold`} />
+            {current.map((p, i) => (
+              <OrderLine key={p.id} pos={i + 1} title={p.title} meta={`${p.sold} sold`} />
             ))}
           </BlockStack>
         </Layout.Section>
@@ -310,15 +280,15 @@ function PreviewTab({ order, signal }: { order: Product[]; signal: string }) {
                 key={p.id}
                 pos={i + 1}
                 title={p.title}
-                meta={`${p.sales} sold · ${p.ctr} CTR`}
-                delta={p.proposedDelta}
+                meta={`${p.sold} sold · ${p.ctr.toFixed(1)}% CTR`}
+                delta={currentIndex[p.id] - i}
               />
             ))}
           </BlockStack>
         </Layout.Section>
       </Layout>
       <Banner tone="warning">
-        Debug: 2 products have no sales in the last 30 days and were ranked by the fallback (newest
+        Debug: 1 product has no sales in the last 30 days and was ranked by the fallback (newest
         first).
       </Banner>
     </BlockStack>
@@ -362,81 +332,7 @@ function OrderLine({
   );
 }
 
-/* ---------- Tab 3: Manual order (drag / reorder / pin) ---------- */
-
-function ManualTab({
-  order,
-  move,
-  togglePin,
-}: {
-  order: Product[];
-  move: (i: number, dir: -1 | 1) => void;
-  togglePin: (id: string) => void;
-}) {
-  return (
-    <BlockStack gap="400">
-      <Banner tone="info">
-        Manual mode lets you drag products into any order — something Shopify blocks on automated
-        collections. Pinned products always stay on top, even when smart sort runs.
-      </Banner>
-      <BlockStack gap="200">
-        {order.map((p, i) => (
-          <Box key={p.id} padding="200" borderColor="border" borderWidth="025" borderRadius="200">
-            <InlineStack align="space-between" blockAlign="center" wrap={false}>
-              <InlineStack gap="300" blockAlign="center" wrap={false}>
-                <Tooltip content="Drag to reorder">
-                  <span style={{ cursor: "grab", display: "inline-flex" }}>
-                    <Icon source={DragHandleIcon} tone="subdued" />
-                  </span>
-                </Tooltip>
-                <Text as="span" variant="headingSm" tone="subdued">
-                  {i + 1}
-                </Text>
-                <BlockStack gap="0">
-                  <InlineStack gap="150" blockAlign="center">
-                    <Text as="span" variant="bodyMd" fontWeight="semibold">
-                      {p.title}
-                    </Text>
-                    {p.pinned && <Badge tone="success" size="small">Pinned</Badge>}
-                  </InlineStack>
-                  <Text as="span" variant="bodySm" tone="subdued">
-                    {p.sales} sold · {p.ctr} CTR
-                  </Text>
-                </BlockStack>
-              </InlineStack>
-              <ButtonGroup>
-                <Button
-                  icon={p.pinned ? PinIcon : PinIcon}
-                  variant={p.pinned ? "primary" : "tertiary"}
-                  accessibilityLabel="Pin to top"
-                  onClick={() => togglePin(p.id)}
-                />
-                <Button
-                  icon={ArrowUpIcon}
-                  accessibilityLabel="Move up"
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                />
-                <Button
-                  icon={ArrowDownIcon}
-                  accessibilityLabel="Move down"
-                  disabled={i === order.length - 1}
-                  onClick={() => move(i, 1)}
-                />
-              </ButtonGroup>
-            </InlineStack>
-          </Box>
-        ))}
-      </BlockStack>
-      <InlineStack gap="200">
-        <Button variant="primary">Save manual order</Button>
-        <Button>Reset to smart order</Button>
-      </InlineStack>
-    </BlockStack>
-  );
-}
-
-/* ---------- Tab 4: Activity (monitor) ---------- */
+/* ---------- Activity (monitor) ---------- */
 
 function ActivityTab() {
   const rows = SORT_RUNS.map((r) => [

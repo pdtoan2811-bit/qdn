@@ -158,6 +158,32 @@ export const EVENTS: EventRow[] = [
   { id: "e-6", time: "12:02:58", type: "product_clicked", product: "Drift Sneakers", collection: "Trending Now" },
 ];
 
+/* ---------- Products inside a collection (Manual order / Preview tabs) ---------- */
+
+export type ProductStat = {
+  id: string;
+  title: string;
+  status: "Active" | "Archived";
+  sold: number;
+  views: number;
+  clicks: number;
+  ctr: number; // percent
+  addToCart: number;
+  dwell: number; // seconds
+  pinned?: boolean;
+};
+
+export const PRODUCTS: ProductStat[] = [
+  { id: "p-1", title: "The Collection Snowboard: Liquid", status: "Active", sold: 142, views: 5400, clicks: 320, ctr: 5.9, addToCart: 95, dwell: 48, pinned: true },
+  { id: "p-2", title: "The Multi-managed Snowboard", status: "Active", sold: 88, views: 3100, clicks: 150, ctr: 4.8, addToCart: 60, dwell: 39 },
+  { id: "p-3", title: "The Multi-location Snowboard", status: "Active", sold: 64, views: 2200, clicks: 120, ctr: 5.5, addToCart: 41, dwell: 33 },
+  { id: "p-4", title: "The Complete Snowboard", status: "Active", sold: 120, views: 4800, clicks: 260, ctr: 5.4, addToCart: 80, dwell: 52 },
+  { id: "p-5", title: "The Hidden Snowboard", status: "Active", sold: 22, views: 900, clicks: 30, ctr: 3.3, addToCart: 12, dwell: 21 },
+  { id: "p-6", title: "The Collection Snowboard: Hydrogen", status: "Active", sold: 99, views: 3600, clicks: 210, ctr: 5.8, addToCart: 70, dwell: 44 },
+  { id: "p-7", title: "The Archived Snowboard", status: "Archived", sold: 5, views: 210, clicks: 6, ctr: 2.9, addToCart: 2, dwell: 12 },
+  { id: "p-8", title: "The Compare at Price Snowboard", status: "Active", sold: 76, views: 2600, clicks: 130, ctr: 5.0, addToCart: 48, dwell: 36 },
+];
+
 /* ---------- Customer Events (the "debug" tab in Insights) ---------- */
 
 export type Visitor = {
