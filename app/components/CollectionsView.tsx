@@ -8,8 +8,9 @@ import {
   Badge,
   Text,
   BlockStack,
+  InlineStack,
   InlineGrid,
-  Icon,
+  Box,
   Modal,
   TextField,
   FormLayout,
@@ -18,7 +19,7 @@ import {
   Banner,
   useIndexResourceState,
 } from "@shopify/polaris";
-import { EditIcon } from "@shopify/polaris-icons";
+import StatusFilter from "./StatusFilter";
 
 import {
   COLLECTIONS,
@@ -34,7 +35,14 @@ const TABS: { id: string; label: string; filter: (c: CollectionRow) => boolean }
   { id: "shopify", label: "From Shopify", filter: (c) => c.source === "shopify" },
   { id: "qsortby", label: "From qSortBy", filter: (c) => c.source === "qsortby" },
   { id: "smart", label: "Smart collections", filter: (c) => c.source === "smart" },
-  { id: "draft", label: "Draft", filter: (c) => c.sortStatus === "Draft" },
+];
+
+const STATUS_OPTIONS = [
+  { label: "Live", value: "Live" },
+  { label: "Testing", value: "Testing" },
+  { label: "Draft", value: "Draft" },
+  { label: "Paused", value: "Paused" },
+  { label: "No smart sort", value: "Off" },
 ];
 
 export default function CollectionsView({ basePath = "/app" }: { basePath?: string }) {
@@ -47,12 +55,17 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
 
   const closeModal = useCallback(() => setModalOpen(false), []);
 
-  const rowsData = COLLECTIONS.filter(TABS[selectedTab].filter);
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+
+  const matchesStatus = (c: CollectionRow) =>
+    statusFilter.length === 0 || statusFilter.includes(c.sortStatus);
+
+  const rowsData = COLLECTIONS.filter(TABS[selectedTab].filter).filter(matchesStatus);
 
   const tabs = TABS.map((t) => ({
     id: t.id,
     content: t.label,
-    badge: String(COLLECTIONS.filter(t.filter).length),
+    badge: String(COLLECTIONS.filter(t.filter).filter(matchesStatus).length),
     panelID: `panel-${t.id}`,
   }));
 
@@ -77,17 +90,9 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
       >
         <IndexTable.Cell>
           <BlockStack gap="050">
-            {/* Draft collections get a clear visual cue: an edit icon + tinted name. */}
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              {isDraft && (
-                <span style={{ display: "inline-flex", width: 16, height: 16, flex: "0 0 auto" }}>
-                  <Icon source={EditIcon} tone="subdued" />
-                </span>
-              )}
-              <Text variant="bodyMd" fontWeight="semibold" as="span" tone={isDraft ? "subdued" : undefined}>
-                {c.title}
-              </Text>
-            </div>
+            <Text variant="bodyMd" fontWeight="semibold" as="span" tone={isDraft ? "subdued" : undefined}>
+              {c.title}
+            </Text>
             <Text variant="bodySm" tone="subdued" as="span">
               {SOURCE_LABELS[c.source]} · {c.membership} · {c.products} products
             </Text>
@@ -127,6 +132,16 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
 
         <Card padding="0">
           <Tabs tabs={tabs} selected={selectedTab} onSelect={setSelectedTab}>
+            <Box padding="300" borderBlockEndWidth="025" borderColor="border">
+              <InlineStack align="end">
+                <StatusFilter
+                  label="Smart sort status"
+                  options={STATUS_OPTIONS}
+                  selected={statusFilter}
+                  onChange={setStatusFilter}
+                />
+              </InlineStack>
+            </Box>
             <IndexTable
               resourceName={{ singular: "collection", plural: "collections" }}
               itemCount={rowsData.length}

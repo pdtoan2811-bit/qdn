@@ -247,7 +247,7 @@ function SetupTab({
                     range, or a named period.
                   </Text>
                 </BlockStack>
-                <InlineGrid columns={{ xs: 1, sm: 2 }} gap="300">
+                <InlineGrid columns={{ xs: 1, sm: 3 }} gap="300">
                   <Select
                     label="Mode"
                     options={["Rolling", "Fixed snapshot", "Named period"]}
@@ -260,8 +260,8 @@ function SetupTab({
                     value={unit}
                     onChange={setUnit}
                   />
+                  <TextField label="Value" type="number" value={value} onChange={setValue} autoComplete="off" />
                 </InlineGrid>
-                <TextField label="Value" type="number" value={value} onChange={setValue} autoComplete="off" />
                 <Text as="p" variant="bodySm" tone="subdued">
                   Rolling: the window slides with the clock — always the last N units up to right now.
                 </Text>
