@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Page,
-  Layout,
   Card,
   Tabs,
   BlockStack,
@@ -10,23 +9,22 @@ import {
   Text,
   Badge,
   Link,
-  Select,
   DataTable,
   Box,
-  Divider,
 } from "@shopify/polaris";
 
 import {
-  CTR_SERIES,
   EVENTS,
   EVENT_LABELS,
   METRICS,
   COLLECTIONS,
   COLLECTION_TRENDS,
   signalLabel,
+  type CollectionRow,
 } from "../mock/data";
 import CustomerEventsTab from "./CustomerEventsTab";
 import Sparkline from "./Sparkline";
+import DateRangePicker, { type DateRange } from "./DateRangePicker";
 
 export default function InsightsView({ basePath = "/app" }: { basePath?: string }) {
   const [tab, setTab] = useState(0);
@@ -59,11 +57,44 @@ function upliftTone(uplift: string): "success" | "critical" | undefined {
   return undefined;
 }
 
-function OverviewTab({ basePath }: { basePath: string }) {
-  const series = CTR_SERIES;
-  const max = Math.max(...series);
+/** Numeric value for a collection at a given sortable column index. */
+function sortValue(c: CollectionRow, index: number): number | string {
+  const t = COLLECTION_TRENDS[c.id];
+  switch (index) {
+    case 0:
+      return c.title.toLowerCase();
+    case 1:
+      return c.activeRule ? signalLabel(c.activeRule).toLowerCase() : "";
+    case 2:
+      return parseFloat(c.ctr); // "5.2%"
+    case 4:
+      return parseFloat(c.views30d) * 1000; // "18.4k"
+    case 5:
+      return parseFloat(t.revenue.replace("$", "")) * 1000; // "$18.2k"
+    case 6:
+      return parseFloat(t.uplift); // "+1.6pt" / "-0.4pt" / "0.0pt"
+    default:
+      return 0;
+  }
+}
 
-  const rows = COLLECTIONS.map((c) => {
+function OverviewTab({ basePath }: { basePath: string }) {
+  const [range, setRange] = useState<DateRange>({ label: "Last 30 days", preset: "30d" });
+  const [sortIndex, setSortIndex] = useState(6);
+  const [sortDir, setSortDir] = useState<"ascending" | "descending">("descending");
+
+  const sorted = useMemo(() => {
+    const dir = sortDir === "ascending" ? 1 : -1;
+    return [...COLLECTIONS].sort((a, b) => {
+      const av = sortValue(a, sortIndex);
+      const bv = sortValue(b, sortIndex);
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return 0;
+    });
+  }, [sortIndex, sortDir]);
+
+  const rows = sorted.map((c) => {
     const t = COLLECTION_TRENDS[c.id];
     const tone = upliftTone(t.uplift);
     return [
@@ -77,7 +108,7 @@ function OverviewTab({ basePath }: { basePath: string }) {
       </Box>,
       c.views30d,
       t.revenue,
-      <Badge key={`${c.id}-up`} tone={tone === "critical" ? "critical" : tone === "success" ? "success" : undefined}>
+      <Badge key={`${c.id}-up`} tone={tone}>
         {t.uplift}
       </Badge>,
     ];
@@ -89,15 +120,7 @@ function OverviewTab({ basePath }: { basePath: string }) {
         <Text as="h2" variant="headingMd">
           Performance
         </Text>
-        <Box minWidth="180px">
-          <Select
-            label="Date range"
-            labelHidden
-            options={["Last 7 days", "Last 30 days", "Last 90 days"]}
-            value="Last 30 days"
-            onChange={() => {}}
-          />
-        </Box>
+        <DateRangePicker value={range} onChange={setRange} />
       </InlineStack>
 
       <InlineGrid columns={{ xs: 1, sm: 2, md: 4 }} gap="400">
@@ -118,7 +141,7 @@ function OverviewTab({ basePath }: { basePath: string }) {
         ))}
       </InlineGrid>
 
-      {/* Per-collection performance with an embedded CTR trendline. */}
+      {/* Per-collection performance with an embedded CTR trendline. Sortable. */}
       <Card padding="0">
         <Box padding="400" paddingBlockEnd="200">
           <InlineStack align="space-between" blockAlign="center">
@@ -126,7 +149,7 @@ function OverviewTab({ basePath }: { basePath: string }) {
               Performance by collection
             </Text>
             <Text as="span" variant="bodySm" tone="subdued">
-              CTR trend = last 8 weeks
+              {range.label} · click a column to sort
             </Text>
           </InlineStack>
         </Box>
@@ -142,65 +165,16 @@ function OverviewTab({ basePath }: { basePath: string }) {
             "Uplift",
           ]}
           rows={rows}
+          sortable={[true, true, true, false, true, true, true]}
+          defaultSortDirection="descending"
+          initialSortColumnIndex={sortIndex}
+          onSort={(index, direction) => {
+            setSortIndex(index);
+            setSortDir(direction === "ascending" ? "ascending" : "descending");
+          }}
           hoverable
         />
       </Card>
-
-      <Layout>
-        <Layout.Section>
-          <Card>
-            <BlockStack gap="400">
-              <Text as="h3" variant="headingMd">
-                Average collection CTR
-              </Text>
-              <Box paddingBlock="400">
-                <InlineStack gap="200" blockAlign="end">
-                  {series.map((v, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        flex: 1,
-                        height: `${(v / max) * 160}px`,
-                        background: "var(--p-color-bg-fill-info)",
-                        borderRadius: "var(--p-border-radius-100)",
-                        minWidth: 8,
-                      }}
-                      title={`${v}%`}
-                    />
-                  ))}
-                </InlineStack>
-              </Box>
-              <Text as="span" variant="bodySm" tone="subdued">
-                Mocked trend over the last 12 weeks.
-              </Text>
-            </BlockStack>
-          </Card>
-        </Layout.Section>
-
-        <Layout.Section variant="oneThird">
-          <Card>
-            <BlockStack gap="300">
-              <Text as="h3" variant="headingMd">
-                Top signals by uplift
-              </Text>
-              <Divider />
-              {[
-                { name: "Highest CTR", uplift: "+1.2pt" },
-                { name: "Best sellers", uplift: "+0.9pt" },
-                { name: "Trending", uplift: "+0.7pt" },
-                { name: "Newest", uplift: "+0.3pt" },
-              ].map((row) => (
-                <InlineStack key={row.name} align="space-between">
-                  <Text as="span" variant="bodyMd">
-                    {row.name}
-                  </Text>
-                  <Badge tone="success">{row.uplift}</Badge>
-                </InlineStack>
-              ))}
-            </BlockStack>
-          </Card>
-        </Layout.Section>
-      </Layout>
     </BlockStack>
   );
 }
