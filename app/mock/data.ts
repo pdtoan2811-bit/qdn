@@ -143,6 +143,61 @@ export const EVENTS: EventRow[] = [
   { id: "e-6", time: "12:02:58", type: "product_clicked", product: "Drift Sneakers", collection: "Trending Now" },
 ];
 
+/* ---------- Customer Events (the "debug" tab in Insights) ---------- */
+
+export type Visitor = {
+  id: string;
+  kind: "Guest" | "Customer";
+  events: number;
+  topAction: string;
+  device: string;
+  ip: string;
+  lastSeen: string;
+};
+
+export const VISITORS: Visitor[] = [
+  { id: "3b6a78f2-a…f73f", kind: "Guest", events: 2297, topAction: "Went idle", device: "Desktop · Chrome", ip: "42.112.231.188", lastSeen: "3d ago" },
+  { id: "d2764d53-5…dd4a", kind: "Guest", events: 264, topAction: "Went idle", device: "Desktop · Chrome", ip: "113.166.215.146", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_xnv", kind: "Customer", events: 40, topAction: "Saw product", device: "Mobile · Safari", ip: "77.16.240.57", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_vuy", kind: "Guest", events: 40, topAction: "Searched", device: "Mobile · Safari", ip: "84.253.107.91", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_ior", kind: "Customer", events: 38, topAction: "Viewed product", device: "Mobile · Safari", ip: "95.231.77.105", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_zqr", kind: "Guest", events: 34, topAction: "Viewed product", device: "Mobile · Safari", ip: "9.156.8.216", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_74b", kind: "Guest", events: 44, topAction: "Purchase", device: "Mobile · Safari", ip: "92.226.35.17", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_n43", kind: "Customer", events: 38, topAction: "Added to cart", device: "Mobile · Safari", ip: "95.28.205.49", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_lj4", kind: "Guest", events: 44, topAction: "Added to cart", device: "Mobile · Safari", ip: "99.8.129.130", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_u1o", kind: "Customer", events: 46, topAction: "Viewed product", device: "Mobile · Safari", ip: "8.79.146.171", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_wv1", kind: "Guest", events: 44, topAction: "Added to cart", device: "Mobile · Safari", ip: "98.94.121.147", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_tu6", kind: "Guest", events: 44, topAction: "Added to cart", device: "Mobile · Safari", ip: "95.127.61.253", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_rlg", kind: "Customer", events: 40, topAction: "Saw product", device: "Mobile · Safari", ip: "75.81.183.110", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_9fy", kind: "Customer", events: 28, topAction: "Viewed product", device: "Mobile · Safari", ip: "83.13.234.126", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_tah", kind: "Customer", events: 44, topAction: "Session start", device: "Mobile · Safari", ip: "96.27.86.49", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_gac", kind: "Customer", events: 54, topAction: "Viewed product", device: "Mobile · Safari", ip: "7.254.61.21", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_kba", kind: "Customer", events: 34, topAction: "Saw product", device: "Desktop · Chrome", ip: "97.230.85.141", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_2ex", kind: "Guest", events: 26, topAction: "Viewed product", device: "Mobile · Safari", ip: "7.42.194.151", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_di0", kind: "Guest", events: 56, topAction: "Viewed product", device: "Mobile · Safari", ip: "9.7.201.247", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_cbg", kind: "Customer", events: 32, topAction: "Viewed product", device: "Mobile · Safari", ip: "51.33.5.220", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_d4o", kind: "Guest", events: 44, topAction: "Searched", device: "Mobile · Safari", ip: "92.97.91.57", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_te0", kind: "Guest", events: 28, topAction: "Saw product", device: "Mobile · Safari", ip: "98.189.240.92", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_fxp", kind: "Guest", events: 46, topAction: "Searched", device: "Mobile · Safari", ip: "90.124.221.209", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_uv8", kind: "Customer", events: 62, topAction: "Viewed product", device: "Mobile · Safari", ip: "85.187.114.105", lastSeen: "4d ago" },
+  { id: "v_mqj15yyx_fff", kind: "Guest", events: 36, topAction: "Viewed product", device: "Mobile · Safari", ip: "78.236.39.40", lastSeen: "4d ago" },
+];
+
+export const VISITOR_TOTAL = 50000;
+
+/** A single visitor's event timeline (shown when a row is clicked). */
+export type TimelineEntry = { time: string; action: string; detail: string; signal?: boolean };
+
+export const VISITOR_TIMELINE: TimelineEntry[] = [
+  { time: "10:42:09", action: "Session start", detail: "Landing: /collections/best-sellers" },
+  { time: "10:42:14", action: "Viewed product", detail: "Aurora Hoodie", signal: true },
+  { time: "10:42:51", action: "Clicked product", detail: "Drift Sneakers (position 3 → CTR signal)", signal: true },
+  { time: "10:43:20", action: "Searched", detail: 'Query: "rain jacket"' },
+  { time: "10:44:02", action: "Added to cart", detail: "Aurora Hoodie ×1", signal: true },
+  { time: "10:46:38", action: "Went idle", detail: "No activity for 90s" },
+  { time: "10:51:10", action: "Purchase", detail: "Order #1042 · $128.00", signal: true },
+];
+
 export const EVENT_LABELS: Record<EventRow["type"], string> = {
   product_viewed: "Product viewed",
   product_clicked: "Product clicked",
