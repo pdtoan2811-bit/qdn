@@ -9,12 +9,12 @@ import {
   Text,
   Badge,
   Button,
-  ButtonGroup,
   Select,
   Divider,
   Box,
   Banner,
   Icon,
+  InlineGrid,
   DataTable,
 } from "@shopify/polaris";
 import { ChevronRightIcon } from "@shopify/polaris-icons";
@@ -27,6 +27,7 @@ import {
   SORT_RUNS,
   PRODUCTS,
   signalLabel,
+  type CollectionRow,
 } from "../mock/data";
 import ProductSortTable from "./ProductSortTable";
 
@@ -85,11 +86,11 @@ export default function CollectionDetailView({
       subtitle={`${collection.membership} collection · ${collection.products} products`}
       primaryAction={primaryAction}
       secondaryActions={[{ content: "Run test" }, { content: "View on storefront" }]}
+      fullWidth
     >
-      <Layout>
-        <Layout.Section>
-          <BlockStack gap="400">
-            <LifecycleStepper status={collection.sortStatus} />
+      <BlockStack gap="400">
+        <LifecycleStepper status={collection.sortStatus} />
+        <AtAGlance collection={collection} />
 
             <Card padding="0">
               <Tabs tabs={tabs} selected={tab} onSelect={setTab} />
@@ -109,49 +110,37 @@ export default function CollectionDetailView({
                 {tab === 3 && <PreviewTab signal={signal} />}
               </Box>
             </Card>
-          </BlockStack>
-        </Layout.Section>
-
-        <Layout.Section variant="oneThird">
-          <BlockStack gap="400">
-            <Card>
-              <BlockStack gap="300">
-                <Text as="h2" variant="headingMd">
-                  Sort status
-                </Text>
-                <InlineStack gap="200" blockAlign="center">
-                  <Badge tone={meta.tone} progress={collection.sortStatus === "Live" ? "complete" : "incomplete"}>
-                    {meta.label}
-                  </Badge>
-                  <Text as="span" variant="bodySm" tone="subdued">
-                    {meta.help}
-                  </Text>
-                </InlineStack>
-                <Divider />
-                <ButtonGroup fullWidth>
-                  <Button variant="primary">{primaryAction.content}</Button>
-                  <Button>Run test</Button>
-                </ButtonGroup>
-              </BlockStack>
-            </Card>
-
-            <Card>
-              <BlockStack gap="300">
-                <Text as="h2" variant="headingMd">
-                  At a glance
-                </Text>
-                <StatLine label="Active signal" value={collection.activeRule ? signalLabel(collection.activeRule) : "None"} />
-                <StatLine label="Schedule" value={collection.schedule} />
-                <StatLine label="CTR (30d)" value={collection.ctr} />
-                <StatLine label="Views (30d)" value={collection.views30d} />
-                <StatLine label="Last sorted" value={collection.lastSorted} />
-                <StatLine label="Next run" value={collection.sortStatus === "Live" ? "in 4 hours" : "—"} />
-              </BlockStack>
-            </Card>
-          </BlockStack>
-        </Layout.Section>
-      </Layout>
+      </BlockStack>
     </Page>
+  );
+}
+
+/* ---------- At a glance (horizontal stat strip) ---------- */
+
+function AtAGlance({ collection }: { collection: CollectionRow }) {
+  const items = [
+    { label: "Active signal", value: collection.activeRule ? signalLabel(collection.activeRule) : "None" },
+    { label: "Schedule", value: collection.schedule },
+    { label: "CTR (30d)", value: collection.ctr },
+    { label: "Views (30d)", value: collection.views30d },
+    { label: "Last sorted", value: collection.lastSorted },
+    { label: "Next run", value: collection.sortStatus === "Live" ? "in 4 hours" : "—" },
+  ];
+  return (
+    <Card>
+      <InlineGrid columns={{ xs: 2, sm: 3, md: 6 }} gap="400">
+        {items.map((s) => (
+          <BlockStack key={s.label} gap="100">
+            <Text as="span" variant="bodySm" tone="subdued">
+              {s.label}
+            </Text>
+            <Text as="span" variant="headingSm">
+              {s.value}
+            </Text>
+          </BlockStack>
+        ))}
+      </InlineGrid>
+    </Card>
   );
 }
 
@@ -364,19 +353,6 @@ function ActivityTab() {
 }
 
 /* ---------- Small helpers ---------- */
-
-function StatLine({ label, value }: { label: string; value: string }) {
-  return (
-    <InlineStack align="space-between">
-      <Text as="span" variant="bodySm" tone="subdued">
-        {label}
-      </Text>
-      <Text as="span" variant="bodySm" fontWeight="medium">
-        {value}
-      </Text>
-    </InlineStack>
-  );
-}
 
 function MiniStat({
   label,
