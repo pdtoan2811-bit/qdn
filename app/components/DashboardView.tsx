@@ -48,11 +48,10 @@ export default function DashboardView({ basePath = "/app" }: { basePath?: string
                 <Text as="p" variant="headingXl">
                   {m.value}
                 </Text>
-                <InlineStack gap="100" blockAlign="center">
-                  <Icon source={CircleUpIcon} tone="success" />
-                  <Text as="span" variant="bodySm" tone="success">
+                <InlineStack align="start">
+                  <Badge tone="success" icon={CircleUpIcon}>
                     {m.delta}
-                  </Text>
+                  </Badge>
                 </InlineStack>
               </BlockStack>
             </Card>
@@ -102,22 +101,6 @@ export default function DashboardView({ basePath = "/app" }: { basePath?: string
 
           <Layout.Section variant="oneThird">
             <BlockStack gap="400">
-              <Card>
-                <BlockStack gap="300">
-                  <Text as="h2" variant="headingMd">
-                    Quick actions
-                  </Text>
-                  <Button fullWidth url={`${basePath}/collections`}>
-                    Manage collections
-                  </Button>
-                  <Button fullWidth url={`${basePath}/sort-rules`}>
-                    New sort rule
-                  </Button>
-                  <Button fullWidth url={`${basePath}/insights`}>
-                    View insights
-                  </Button>
-                </BlockStack>
-              </Card>
               <Card padding="0">
                 <Box padding="400" paddingBlockEnd="200">
                   <Text as="h2" variant="headingMd">

@@ -35,6 +35,8 @@ export default function App() {
         <Link to="/app/plans">Plans &amp; Billing</Link>
       </NavMenu>
       <Outlet />
+      {/* Bottom breathing room so page content never sits flush against the viewport edge. */}
+      <div style={{ height: "var(--p-space-1600)" }} aria-hidden />
     </AppProvider>
   );
 }

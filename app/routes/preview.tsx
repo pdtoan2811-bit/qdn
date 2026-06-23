@@ -76,6 +76,8 @@ export default function PreviewLayout() {
           </Banner>
         </Box>
         <Outlet />
+        {/* Bottom breathing room so page content never sits flush against the viewport edge. */}
+        <div style={{ height: "var(--p-space-1600)" }} aria-hidden />
       </Frame>
     </AppProvider>
   );
