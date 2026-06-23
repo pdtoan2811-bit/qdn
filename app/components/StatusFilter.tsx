@@ -1,8 +1,30 @@
 import { useState, useCallback } from "react";
-import { Popover, Button, Box, ChoiceList, BlockStack, InlineStack } from "@shopify/polaris";
+import { Popover, Button, Box, ChoiceList, BlockStack, InlineStack, Text } from "@shopify/polaris";
 import { FilterIcon } from "@shopify/polaris-icons";
 
-/** A dropdown checklist filter (Popover + multi-select ChoiceList). */
+export type StatusOption = {
+  label: string;
+  value: string;
+  /** CSS color for the leading dot — a quick visual cue. */
+  color?: string;
+};
+
+function Dot({ color }: { color?: string }) {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        width: 10,
+        height: 10,
+        borderRadius: "50%",
+        background: color ?? "var(--p-color-border)",
+        flex: "0 0 auto",
+      }}
+    />
+  );
+}
+
+/** A dropdown checklist filter (Popover + multi-select ChoiceList) with status dots. */
 export default function StatusFilter({
   label = "Status",
   options,
@@ -10,16 +32,28 @@ export default function StatusFilter({
   onChange,
 }: {
   label?: string;
-  options: { label: string; value: string }[];
+  options: StatusOption[];
   selected: string[];
   onChange: (v: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useCallback(() => setOpen((o) => !o), []);
 
+  const choices = options.map((o) => ({
+    value: o.value,
+    label: (
+      <InlineStack gap="200" blockAlign="center" wrap={false}>
+        <Dot color={o.color} />
+        <Text as="span" variant="bodyMd">
+          {o.label}
+        </Text>
+      </InlineStack>
+    ),
+  }));
+
   const activator = (
     <Button icon={FilterIcon} disclosure onClick={toggle}>
-      {selected.length ? `${label}: ${selected.length}` : label}
+      {selected.length ? `${label} · ${selected.length}` : label}
     </Button>
   );
 
@@ -31,7 +65,7 @@ export default function StatusFilter({
             title={label}
             titleHidden
             allowMultiple
-            choices={options}
+            choices={choices}
             selected={selected}
             onChange={onChange}
           />
@@ -47,3 +81,13 @@ export default function StatusFilter({
     </Popover>
   );
 }
+
+/** Shared status colors so dots match the badges. */
+export const STATUS_COLORS: Record<string, string> = {
+  Live: "var(--p-color-bg-fill-success)",
+  Testing: "var(--p-color-bg-fill-caution)",
+  Draft: "var(--p-color-bg-fill-info)",
+  Paused: "var(--p-color-bg-fill-warning)",
+  Off: "var(--p-color-border)",
+  Active: "var(--p-color-bg-fill-success)",
+};

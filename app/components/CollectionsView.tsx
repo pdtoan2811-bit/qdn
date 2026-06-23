@@ -19,7 +19,7 @@ import {
   Banner,
   useIndexResourceState,
 } from "@shopify/polaris";
-import StatusFilter from "./StatusFilter";
+import StatusFilter, { STATUS_COLORS } from "./StatusFilter";
 
 import {
   COLLECTIONS,
@@ -38,11 +38,11 @@ const TABS: { id: string; label: string; filter: (c: CollectionRow) => boolean }
 ];
 
 const STATUS_OPTIONS = [
-  { label: "Live", value: "Live" },
-  { label: "Testing", value: "Testing" },
-  { label: "Draft", value: "Draft" },
-  { label: "Paused", value: "Paused" },
-  { label: "No smart sort", value: "Off" },
+  { label: "Live", value: "Live", color: STATUS_COLORS.Live },
+  { label: "Testing", value: "Testing", color: STATUS_COLORS.Testing },
+  { label: "Draft", value: "Draft", color: STATUS_COLORS.Draft },
+  { label: "Paused", value: "Paused", color: STATUS_COLORS.Paused },
+  { label: "No smart sort", value: "Off", color: STATUS_COLORS.Off },
 ];
 
 export default function CollectionsView({ basePath = "/app" }: { basePath?: string }) {
@@ -133,7 +133,10 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
         <Card padding="0">
           <Tabs tabs={tabs} selected={selectedTab} onSelect={setSelectedTab}>
             <Box padding="300" borderBlockEndWidth="025" borderColor="border">
-              <InlineStack align="end">
+              <InlineStack align="space-between" blockAlign="center">
+                <Text as="span" variant="bodySm" tone="subdued">
+                  {rowsData.length} {rowsData.length === 1 ? "collection" : "collections"}
+                </Text>
                 <StatusFilter
                   label="Smart sort status"
                   options={STATUS_OPTIONS}

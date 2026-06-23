@@ -186,6 +186,18 @@ export const PRODUCTS: ProductStat[] = [
   { id: "p-6", title: "The Collection Snowboard: Hydrogen", status: "Active", sold: 99, views: 3600, clicks: 210, ctr: 5.8, addToCart: 70, dwell: 44 },
   { id: "p-7", title: "The Archived Snowboard", status: "Archived", sold: 5, views: 210, clicks: 6, ctr: 2.9, addToCart: 2, dwell: 12 },
   { id: "p-8", title: "The Compare at Price Snowboard", status: "Active", sold: 76, views: 2600, clicks: 130, ctr: 5.0, addToCart: 48, dwell: 36 },
+  // Additional products (deterministic) so pagination has enough rows to demo.
+  ...Array.from({ length: 16 }, (_, i) => ({
+    id: `p-${i + 9}`,
+    title: `Snowboard Model ${String.fromCharCode(65 + i)}`,
+    status: (i % 7 === 0 ? "Archived" : "Active") as ProductStat["status"],
+    sold: 200 - i * 9,
+    views: 4200 - i * 130,
+    clicks: 230 - i * 8,
+    ctr: Number((6 - i * 0.18).toFixed(1)),
+    addToCart: 92 - i * 4,
+    dwell: 51 - i,
+  })),
 ];
 
 /* ---------- Customer Events (the "debug" tab in Insights) ---------- */

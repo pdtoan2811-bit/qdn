@@ -107,7 +107,7 @@ export default function CollectionDetailView({
                     source={collection.source}
                   />
                 )}
-                {tab === 1 && <ProductSortTable />}
+                {tab === 1 && <ProductSortTable embedded={basePath === "/app"} />}
                 {tab === 2 && <ActivityTab />}
                 {tab === 3 && <PreviewTab signal={signal} />}
               </Box>
@@ -193,170 +193,147 @@ function SetupTab({
   membership: string;
   source: string;
 }) {
-  const [mode, setMode] = useState("Rolling");
-  const [unit, setUnit] = useState("Hour");
-  const [value, setValue] = useState("24");
-  const [resync, setResync] = useState(true);
-  const [push, setPush] = useState(false);
-  const [resyncInterval, setResyncInterval] = useState("Every 5 minutes");
+  const [windowPreset, setWindowPreset] = useState("7d");
+  const [customVal, setCustomVal] = useState("14");
+  const [customUnit, setCustomUnit] = useState("Day");
+
+  const WINDOW_OPTIONS = [
+    { label: "Last 24 hours", value: "24h" },
+    { label: "Last 7 days", value: "7d" },
+    { label: "Last 30 days", value: "30d" },
+    { label: "Last 3 months", value: "90d" },
+    { label: "All time", value: "all" },
+    { label: "Custom…", value: "custom" },
+  ];
+  const FREQ = [
+    { label: "As sales come in", value: "Real-time" },
+    { label: "Every hour", value: "Hourly" },
+    { label: "Every day", value: "Daily" },
+  ];
 
   const signalLabelText = SORT_SIGNALS.find((s) => s.value === signal)?.label ?? signal;
-  const windowSummary =
-    mode === "Rolling"
-      ? `Last ${value} ${unit.toLowerCase()}${Number(value) === 1 ? "" : "s"}`
-      : mode === "Fixed snapshot"
-        ? "Fixed snapshot range"
-        : "Named period";
+  const autoUpdate = schedule !== "Manual";
+  const windowLabel =
+    windowPreset === "custom"
+      ? `${customVal} ${customUnit.toLowerCase()}${Number(customVal) === 1 ? "" : "s"}`
+      : (WINDOW_OPTIONS.find((o) => o.value === windowPreset)?.label ?? "");
+  const freqLabel = FREQ.find((f) => f.value === schedule)?.label ?? "Every day";
 
   return (
     <BlockStack gap="400">
       {source === "shopify" && membership === "Automated" && (
-        <Banner tone="warning">
-          This is a Shopify automated collection. To let qSortBy control product order we'll switch
-          its sort to <strong>Manual</strong> in Shopify. You can revert anytime.
+        <Banner tone="info">
+          We'll set this collection's sort to <strong>Manual</strong> so the app can order it. You
+          can undo this anytime.
         </Banner>
       )}
 
       <Layout>
-        {/* Left: settings */}
+        {/* Left: three simple steps */}
         <Layout.Section>
           <BlockStack gap="400">
             <Card>
-              <BlockStack gap="300">
+              <BlockStack gap="200">
                 <Text as="h3" variant="headingMd">
-                  Ranking
+                  1. Sort products by
                 </Text>
                 <Select
-                  label="Sort signal"
+                  label="Sort products by"
+                  labelHidden
                   options={SORT_SIGNALS.map((s) => ({ label: s.label, value: s.value }))}
                   value={signal}
                   onChange={setSignal}
-                  helpText={SORT_SIGNALS.find((s) => s.value === signal)?.help}
                 />
               </BlockStack>
             </Card>
 
             <Card>
-              <BlockStack gap="300">
-                <BlockStack gap="100">
-                  <Text as="h3" variant="headingMd">
-                    Window
-                  </Text>
-                  <Text as="p" variant="bodySm" tone="subdued">
-                    Time window the ranking criteria uses. Pick a rolling duration, a fixed snapshot
-                    range, or a named period.
-                  </Text>
-                </BlockStack>
-                <InlineGrid columns={{ xs: 1, sm: 3 }} gap="300">
-                  <Select
-                    label="Mode"
-                    options={["Rolling", "Fixed snapshot", "Named period"]}
-                    value={mode}
-                    onChange={setMode}
-                  />
-                  <Select
-                    label="Unit"
-                    options={["Hour", "Day", "Week", "Month"]}
-                    value={unit}
-                    onChange={setUnit}
-                  />
-                  <TextField label="Value" type="number" value={value} onChange={setValue} autoComplete="off" />
-                </InlineGrid>
-                <Text as="p" variant="bodySm" tone="subdued">
-                  Rolling: the window slides with the clock — always the last N units up to right now.
+              <BlockStack gap="200">
+                <Text as="h3" variant="headingMd">
+                  2. Use sales from
                 </Text>
+                <Select
+                  label="Use sales from"
+                  labelHidden
+                  options={WINDOW_OPTIONS}
+                  value={windowPreset}
+                  onChange={setWindowPreset}
+                />
+                {windowPreset === "custom" && (
+                  <InlineGrid columns={{ xs: 1, sm: 2 }} gap="300">
+                    <TextField
+                      label="Amount"
+                      type="number"
+                      value={customVal}
+                      onChange={setCustomVal}
+                      autoComplete="off"
+                    />
+                    <Select
+                      label="Period"
+                      options={["Hour", "Day", "Week", "Month"]}
+                      value={customUnit}
+                      onChange={setCustomUnit}
+                    />
+                  </InlineGrid>
+                )}
               </BlockStack>
             </Card>
 
             <Card>
-              <BlockStack gap="300">
-                <BlockStack gap="100">
-                  <Text as="h3" variant="headingMd">
-                    Automation
-                  </Text>
-                  <Text as="p" variant="bodySm" tone="subdued">
-                    Let the app reorder this collection on a schedule using its current sort criteria.
-                    Turn off to keep it a static snapshot — Run test still works either way.
-                  </Text>
-                </BlockStack>
+              <BlockStack gap="200">
+                <Text as="h3" variant="headingMd">
+                  3. Keep it updated
+                </Text>
                 <Checkbox
-                  label="Resync on schedule"
-                  helpText={resync ? "Cron recomputes the order automatically." : "Cron leaves this collection alone (status: Paused)."}
-                  checked={resync}
-                  onChange={setResync}
+                  label="Update automatically"
+                  helpText="We re-sort the collection as new sales come in."
+                  checked={autoUpdate}
+                  onChange={(v) => setSchedule(v ? "Daily" : "Manual")}
                 />
-                <Checkbox
-                  label="Push on schedule"
-                  helpText="Cron stages the new order. Click Push to Shopify in the status card to ship."
-                  checked={push}
-                  onChange={setPush}
-                />
-                <Select
-                  label="Resync interval"
-                  options={["Every 5 minutes", "Every 15 minutes", "Hourly", "Daily"]}
-                  value={resyncInterval}
-                  onChange={setResyncInterval}
-                  disabled={!resync}
-                  helpText={resync ? undefined : 'Turn on "Resync on schedule" to enable.'}
-                />
+                {autoUpdate && (
+                  <Select label="How often" options={FREQ} value={schedule} onChange={setSchedule} />
+                )}
               </BlockStack>
             </Card>
 
-            <InlineStack gap="200">
-              <Button variant="primary">Save & preview</Button>
-              <Button>Save as draft</Button>
+            <InlineStack>
+              <Button variant="primary">Save changes</Button>
             </InlineStack>
           </BlockStack>
         </Layout.Section>
 
-        {/* Right: overview */}
+        {/* Right: plain-words summary (Embody) */}
         <Layout.Section variant="oneThird">
           <Card>
             <BlockStack gap="400">
-              <BlockStack gap="100">
-                <Text as="h3" variant="headingMd">
-                  Setup overview
-                </Text>
-                <Text as="p" variant="bodySm" tone="subdued">
-                  Review the full configuration before going live.
-                </Text>
-              </BlockStack>
-              <Divider />
-              <OverviewRow label="Signal">
-                <Badge tone="info">{signalLabelText}</Badge>
-              </OverviewRow>
-              <OverviewRow label="Window">
-                <Text as="span" variant="bodyMd" fontWeight="semibold">
-                  {mode} · {windowSummary}
-                </Text>
-              </OverviewRow>
-              <OverviewRow label="Re-sort schedule">
-                <Text as="span" variant="bodyMd" fontWeight="semibold">
-                  {schedule}
-                </Text>
-              </OverviewRow>
-              <Divider />
-              <OverviewRow label="Resync">
-                <Badge tone={resync ? "success" : undefined}>
-                  {resync ? resyncInterval : "Off"}
-                </Badge>
-              </OverviewRow>
-              <OverviewRow label="Push to Shopify">
-                <Badge tone={push ? "success" : "attention"}>
-                  {push ? "Automatic" : "Manual"}
-                </Badge>
-              </OverviewRow>
-              <Box
-                background="bg-surface-secondary"
-                padding="300"
-                borderRadius="200"
-              >
-                <Text as="p" variant="bodySm" tone="subdued">
-                  {resync
-                    ? `Re-ranks ${resyncInterval.toLowerCase()} by ${signalLabelText.toLowerCase()} over the ${windowSummary.toLowerCase()}.`
-                    : `Static snapshot ranked by ${signalLabelText.toLowerCase()}. Resync manually when you want a refresh.`}
+              <Text as="h3" variant="headingMd">
+                In plain words
+              </Text>
+              <Box background="bg-surface-secondary" padding="400" borderRadius="200">
+                <Text as="p" variant="bodyMd">
+                  Show <strong>{signalLabelText.toLowerCase()}</strong> first, based on sales from the{" "}
+                  <strong>{windowLabel.toLowerCase()}</strong>, and{" "}
+                  {autoUpdate ? (
+                    <>
+                      update <strong>{freqLabel.toLowerCase()}</strong>.
+                    </>
+                  ) : (
+                    <>only update when you choose.</>
+                  )}
                 </Text>
               </Box>
+              <Divider />
+              <OverviewRow label="Sort by">
+                <Badge tone="info">{signalLabelText}</Badge>
+              </OverviewRow>
+              <OverviewRow label="Sales from">
+                <Badge>{windowLabel}</Badge>
+              </OverviewRow>
+              <OverviewRow label="Updates">
+                <Badge tone={autoUpdate ? "success" : undefined}>
+                  {autoUpdate ? freqLabel : "Manual"}
+                </Badge>
+              </OverviewRow>
             </BlockStack>
           </Card>
         </Layout.Section>

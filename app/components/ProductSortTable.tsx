@@ -1,4 +1,21 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  verticalListSortingStrategy,
+  useSortable,
+  sortableKeyboardCoordinates,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   Box,
   BlockStack,
@@ -6,37 +23,29 @@ import {
   Text,
   Badge,
   Button,
-  ButtonGroup,
+  Select,
   Thumbnail,
   Tooltip,
   Icon,
-  Select,
-  Banner,
+  Pagination,
 } from "@shopify/polaris";
-import {
-  DragHandleIcon,
-  ArrowUpIcon,
-  ArrowDownIcon,
-  PinIcon,
-  ImageIcon,
-  InfoIcon,
-} from "@shopify/polaris-icons";
+import { DragHandleIcon, PinIcon, ImageIcon, InfoIcon } from "@shopify/polaris-icons";
 
 import { PRODUCTS, type ProductStat } from "../mock/data";
+import AppSaveBar from "./AppSaveBar";
 
 const PRESETS = [
   { label: "Shopify: Default", value: "default" },
   { label: "Manual (custom order)", value: "manual" },
   { label: "Best sellers", value: "sold" },
   { label: "Most viewed", value: "views" },
-  { label: "Most clicks", value: "clicks" },
   { label: "Highest CTR", value: "ctr" },
-  { label: "Most add to cart", value: "addToCart" },
-  { label: "Longest dwell", value: "dwell" },
 ];
 
-// drag | # | product | status | sold | views | clicks | ctr | add-to-cart | dwell | actions
-const COLS = "28px 26px minmax(190px,1.4fr) 96px 64px 64px 64px 64px 96px 70px 104px";
+const PAGE_SIZES = ["10", "20", "50", "100"];
+
+// drag | # | product | status | sold | views | clicks | ctr | add-to-cart | dwell | pin
+const COLS = "28px 32px minmax(190px,1.4fr) 96px 64px 64px 64px 64px 96px 70px 52px";
 
 const METRIC_HELP: Record<string, string> = {
   Sold: "Units sold in the selected window",
@@ -57,83 +66,62 @@ function sortByPreset(list: ProductStat[], preset: string) {
   return [...list].sort((a, b) => Number(b[key]) - Number(a[key]));
 }
 
-export default function ProductSortTable() {
+export default function ProductSortTable({ embedded = false }: { embedded?: boolean }) {
   const [items, setItems] = useState<ProductStat[]>(PRODUCTS);
   const [preset, setPreset] = useState("default");
-  const [dragging, setDragging] = useState<number | null>(null);
-  const dragIndex = useRef<number | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState("10");
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const size = Number(pageSize);
+  const total = items.length;
+  const start = page * size;
+  const pageItems = items.slice(start, start + size);
 
   const applyPreset = (p: string) => {
     setPreset(p);
     setItems((prev) => sortByPreset(prev, p));
+    setDirty(true);
   };
 
-  const move = (i: number, dir: -1 | 1) => {
-    setItems((prev) => {
-      const next = [...prev];
-      const t = i + dir;
-      if (t < 0 || t >= next.length) return prev;
-      [next[i], next[t]] = [next[t], next[i]];
-      return next;
-    });
-    setPreset("manual");
-  };
-
-  const togglePin = (id: string) =>
+  const togglePin = (id: string) => {
     setItems((prev) => prev.map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p)));
-
-  const onDragStart = (i: number) => {
-    dragIndex.current = i;
-    setDragging(i);
+    setDirty(true);
   };
-  const onDragOver = (e: React.DragEvent, i: number) => {
-    e.preventDefault();
-    const from = dragIndex.current;
-    if (from === null || from === i) return;
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
     setItems((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(from, 1);
-      next.splice(i, 0, moved);
-      return next;
+      const oldIndex = prev.findIndex((x) => x.id === active.id);
+      const newIndex = prev.findIndex((x) => x.id === over.id);
+      return arrayMove(prev, oldIndex, newIndex);
     });
-    dragIndex.current = i;
-    setDragging(i);
     setPreset("manual");
-  };
-  const onDragEnd = () => {
-    dragIndex.current = null;
-    setDragging(null);
+    setDirty(true);
   };
 
-  const numCell = (v: string | number) => (
-    <Box>
-      <Text as="span" variant="bodyMd" numeric alignment="end">
-        {v}
-      </Text>
-    </Box>
-  );
+  const save = () => setDirty(false);
+  const discard = () => {
+    setItems(PRODUCTS);
+    setPreset("default");
+    setDirty(false);
+  };
 
   return (
     <BlockStack gap="300">
       <InlineStack align="space-between" blockAlign="center">
         <Text as="span" variant="bodySm" tone="subdued">
-          Drag rows to reorder · pinned products stay on top
+          Drag the handle to reorder. Pinned products stay on top.
         </Text>
         <Box minWidth="220px">
-          <Select
-            label="Sort preset"
-            labelInline
-            options={PRESETS}
-            value={preset}
-            onChange={applyPreset}
-          />
+          <Select label="Sort preset" labelInline options={PRESETS} value={preset} onChange={applyPreset} />
         </Box>
       </InlineStack>
-
-      <Banner tone="info">
-        Manual mode lets you drag products into any order — something Shopify blocks on automated
-        collections. Choosing a preset re-ranks instantly; dragging switches to a custom order.
-      </Banner>
 
       <Box borderColor="border" borderWidth="025" borderRadius="300" overflowX="scroll">
         <div style={{ minWidth: 900 }}>
@@ -166,7 +154,7 @@ export default function ProductSortTable() {
                     {h}
                   </Text>
                   <Tooltip content={METRIC_HELP[h]}>
-                    <span style={{ display: "inline-flex" }}>
+                    <span style={{ display: "inline-flex", width: 14, height: 14 }}>
                       <Icon source={InfoIcon} tone="subdued" />
                     </span>
                   </Tooltip>
@@ -177,88 +165,136 @@ export default function ProductSortTable() {
           </div>
 
           {/* Rows */}
-          {items.map((p, i) => (
-            <div
-              key={p.id}
-              draggable
-              onDragStart={() => onDragStart(i)}
-              onDragOver={(e) => onDragOver(e, i)}
-              onDragEnd={onDragEnd}
-              style={{
-                display: "grid",
-                gridTemplateColumns: COLS,
-                alignItems: "center",
-                columnGap: 8,
-                padding: "8px 12px",
-                borderBottom:
-                  i === items.length - 1 ? "none" : "1px solid var(--p-color-border)",
-                background:
-                  dragging === i ? "var(--p-color-bg-surface-selected)" : undefined,
-              }}
-            >
-              <Tooltip content="Drag to reorder">
-                <span style={{ cursor: "grab", display: "inline-flex" }}>
-                  <Icon source={DragHandleIcon} tone="subdued" />
-                </span>
-              </Tooltip>
-              <Text as="span" variant="bodySm" tone="subdued">
-                {i + 1}
-              </Text>
-              <InlineStack gap="300" blockAlign="center" wrap={false}>
-                <Thumbnail source={ImageIcon} alt="" size="small" />
-                <InlineStack gap="150" blockAlign="center" wrap={false}>
-                  <Text as="span" variant="bodyMd" fontWeight="medium">
-                    {p.title}
-                  </Text>
-                  {p.pinned && (
-                    <Badge tone="success" size="small">
-                      Pinned
-                    </Badge>
-                  )}
-                </InlineStack>
-              </InlineStack>
-              <Box>
-                <Badge tone={p.status === "Active" ? "success" : "warning"}>{p.status}</Badge>
-              </Box>
-              {numCell(p.sold.toLocaleString())}
-              {numCell(p.views.toLocaleString())}
-              {numCell(p.clicks.toLocaleString())}
-              {numCell(`${p.ctr.toFixed(1)}%`)}
-              {numCell(p.addToCart.toLocaleString())}
-              {numCell(dwellLabel(p.dwell))}
-              <Box>
-                <InlineStack align="end">
-                  <ButtonGroup>
-                    <Button
-                      icon={PinIcon}
-                      variant={p.pinned ? "primary" : "tertiary"}
-                      accessibilityLabel="Pin to top"
-                      onClick={() => togglePin(p.id)}
-                    />
-                    <Button
-                      icon={ArrowUpIcon}
-                      accessibilityLabel="Move up"
-                      disabled={i === 0}
-                      onClick={() => move(i, -1)}
-                    />
-                    <Button
-                      icon={ArrowDownIcon}
-                      accessibilityLabel="Move down"
-                      disabled={i === items.length - 1}
-                      onClick={() => move(i, 1)}
-                    />
-                  </ButtonGroup>
-                </InlineStack>
-              </Box>
-            </div>
-          ))}
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={pageItems.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+              {pageItems.map((p, i) => (
+                <SortableRow
+                  key={p.id}
+                  product={p}
+                  position={start + i + 1}
+                  onTogglePin={() => togglePin(p.id)}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
         </div>
       </Box>
 
-      <InlineStack gap="200">
-        <Button variant="primary">Save order</Button>
-        <Button onClick={() => applyPreset("default")}>Reset to Shopify default</Button>
+      {/* Pagination footer */}
+      <InlineStack align="space-between" blockAlign="center">
+        <Box minWidth="200px">
+          <Select
+            label="Rows per page"
+            labelInline
+            options={PAGE_SIZES}
+            value={pageSize}
+            onChange={(v) => {
+              setPageSize(v);
+              setPage(0);
+            }}
+          />
+        </Box>
+        <InlineStack gap="300" blockAlign="center">
+          <Text as="span" variant="bodySm" tone="subdued">
+            {total === 0 ? "0" : `${start + 1}–${Math.min(start + size, total)}`} of {total}
+          </Text>
+          <Pagination
+            hasPrevious={page > 0}
+            onPrevious={() => setPage((p) => Math.max(0, p - 1))}
+            hasNext={start + size < total}
+            onNext={() => setPage((p) => p + 1)}
+          />
+        </InlineStack>
       </InlineStack>
+
+      <AppSaveBar embedded={embedded} dirty={dirty} onSave={save} onDiscard={discard} />
     </BlockStack>
+  );
+}
+
+function SortableRow({
+  product: p,
+  position,
+  onTogglePin,
+}: {
+  product: ProductStat;
+  position: number;
+  onTogglePin: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: p.id,
+  });
+
+  const style: React.CSSProperties = {
+    display: "grid",
+    gridTemplateColumns: COLS,
+    alignItems: "center",
+    columnGap: 8,
+    padding: "8px 12px",
+    borderBottom: "1px solid var(--p-color-border)",
+    transform: CSS.Transform.toString(transform),
+    transition,
+    background: isDragging ? "var(--p-color-bg-surface-selected)" : "var(--p-color-bg-surface)",
+    boxShadow: isDragging ? "var(--p-shadow-300)" : undefined,
+    position: "relative",
+    zIndex: isDragging ? 1 : 0,
+  };
+
+  const num = (v: string | number) => (
+    <Box>
+      <Text as="span" variant="bodyMd" numeric alignment="end">
+        {v}
+      </Text>
+    </Box>
+  );
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      <Tooltip content="Drag to reorder">
+        <span
+          {...attributes}
+          {...listeners}
+          style={{ cursor: "grab", display: "inline-flex", touchAction: "none" }}
+          aria-label={`Reorder ${p.title}`}
+        >
+          <Icon source={DragHandleIcon} tone="subdued" />
+        </span>
+      </Tooltip>
+      <Text as="span" variant="bodySm" tone="subdued">
+        {position}
+      </Text>
+      <InlineStack gap="300" blockAlign="center" wrap={false}>
+        <Thumbnail source={ImageIcon} alt="" size="small" />
+        <InlineStack gap="150" blockAlign="center" wrap={false}>
+          <Text as="span" variant="bodyMd" fontWeight="medium">
+            {p.title}
+          </Text>
+          {p.pinned && (
+            <Badge tone="success" size="small">
+              Pinned
+            </Badge>
+          )}
+        </InlineStack>
+      </InlineStack>
+      <Box>
+        <Badge tone={p.status === "Active" ? "success" : "warning"}>{p.status}</Badge>
+      </Box>
+      {num(p.sold.toLocaleString())}
+      {num(p.views.toLocaleString())}
+      {num(p.clicks.toLocaleString())}
+      {num(`${p.ctr.toFixed(1)}%`)}
+      {num(p.addToCart.toLocaleString())}
+      {num(dwellLabel(p.dwell))}
+      <Box>
+        <InlineStack align="end">
+          <Button
+            icon={PinIcon}
+            variant={p.pinned ? "primary" : "tertiary"}
+            accessibilityLabel={p.pinned ? "Unpin" : "Pin to top"}
+            onClick={onTogglePin}
+          />
+        </InlineStack>
+      </Box>
+    </div>
   );
 }
