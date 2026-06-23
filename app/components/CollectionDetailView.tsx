@@ -15,11 +15,9 @@ import {
   Divider,
   Box,
   Banner,
-  Icon,
   InlineGrid,
   DataTable,
 } from "@shopify/polaris";
-import { ChevronRightIcon } from "@shopify/polaris-icons";
 
 import {
   getCollection,
@@ -29,7 +27,6 @@ import {
   SORT_RUNS,
   PRODUCTS,
   signalLabel,
-  type CollectionRow,
 } from "../mock/data";
 import ProductSortTable from "./ProductSortTable";
 
@@ -91,10 +88,7 @@ export default function CollectionDetailView({
       fullWidth
     >
       <BlockStack gap="400">
-        <LifecycleStepper status={collection.sortStatus} />
-        <AtAGlance collection={collection} />
-
-            <Card padding="0">
+        <Card padding="0">
               <Tabs tabs={tabs} selected={tab} onSelect={setTab} />
               <Box padding="400">
                 {tab === 0 && (
@@ -117,64 +111,6 @@ export default function CollectionDetailView({
   );
 }
 
-/* ---------- At a glance (horizontal stat strip) ---------- */
-
-function AtAGlance({ collection }: { collection: CollectionRow }) {
-  const items = [
-    { label: "Active signal", value: collection.activeRule ? signalLabel(collection.activeRule) : "None" },
-    { label: "Schedule", value: collection.schedule },
-    { label: "CTR (30d)", value: collection.ctr },
-    { label: "Views (30d)", value: collection.views30d },
-    { label: "Last sorted", value: collection.lastSorted },
-    { label: "Next run", value: collection.sortStatus === "Live" ? "in 4 hours" : "—" },
-  ];
-  return (
-    <Card>
-      <InlineGrid columns={{ xs: 2, sm: 3, md: 6 }} gap="400">
-        {items.map((s) => (
-          <BlockStack key={s.label} gap="100">
-            <Text as="span" variant="bodySm" tone="subdued">
-              {s.label}
-            </Text>
-            <Text as="span" variant="headingSm">
-              {s.value}
-            </Text>
-          </BlockStack>
-        ))}
-      </InlineGrid>
-    </Card>
-  );
-}
-
-/* ---------- Lifecycle stepper ---------- */
-
-function LifecycleStepper({ status }: { status: string }) {
-  const steps = ["Configure", "Test", "Live"];
-  const activeIndex = status === "Live" ? 2 : status === "Testing" ? 1 : 0;
-  return (
-    <Card>
-      <InlineStack gap="200" blockAlign="center" wrap={false}>
-        {steps.map((s, i) => (
-          <InlineStack key={s} gap="200" blockAlign="center" wrap={false}>
-            <Badge tone={i <= activeIndex ? "success" : undefined} progress={i <= activeIndex ? "complete" : "incomplete"}>
-              {s}
-            </Badge>
-            {i < steps.length - 1 && (
-              <Box>
-                <Icon source={ChevronRightIcon} tone="subdued" />
-              </Box>
-            )}
-          </InlineStack>
-        ))}
-        <Box width="100%">
-          <Text as="span" variant="bodySm" tone="subdued" alignment="end">
-            Configure a signal, preview it safely, then go live.
-          </Text>
-        </Box>
-      </InlineStack>
-    </Card>
-  );
-}
 
 /* ---------- Tab 1: Setup ---------- */
 
