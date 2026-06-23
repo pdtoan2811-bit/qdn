@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@remix-run/react";
-import { Page, Card, Tabs, IndexTable, Badge, Text, Box, EmptyState, Icon, InlineStack } from "@shopify/polaris";
+import { Page, Card, Tabs, IndexTable, Badge, Text, Box, EmptyState, Icon } from "@shopify/polaris";
 import { EditIcon } from "@shopify/polaris-icons";
 
 import { RULES, signalLabel, type RuleStatus } from "../mock/data";
@@ -39,12 +39,16 @@ export default function SortRulesView({ basePath = "/app" }: { basePath?: string
       >
         <IndexTable.Cell>
           {/* Draft rules get a clear visual cue: an edit icon + tinted name. */}
-          <InlineStack gap="150" blockAlign="center" wrap={false}>
-            {isDraft && <Icon source={EditIcon} tone="subdued" />}
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {isDraft && (
+              <span style={{ display: "inline-flex", width: 16, height: 16, flex: "0 0 auto" }}>
+                <Icon source={EditIcon} tone="subdued" />
+              </span>
+            )}
             <Text variant="bodyMd" fontWeight="semibold" as="span" tone={isDraft ? "subdued" : undefined}>
               {rule.name}
             </Text>
-          </InlineStack>
+          </div>
         </IndexTable.Cell>
         <IndexTable.Cell>{signalLabel(rule.signal)}</IndexTable.Cell>
         <IndexTable.Cell>{rule.appliesTo}</IndexTable.Cell>

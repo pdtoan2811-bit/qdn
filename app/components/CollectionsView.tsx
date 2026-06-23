@@ -8,7 +8,6 @@ import {
   Badge,
   Text,
   BlockStack,
-  InlineStack,
   InlineGrid,
   Icon,
   Modal,
@@ -79,12 +78,16 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
         <IndexTable.Cell>
           <BlockStack gap="050">
             {/* Draft collections get a clear visual cue: an edit icon + tinted name. */}
-            <InlineStack gap="150" blockAlign="center" wrap={false}>
-              {isDraft && <Icon source={EditIcon} tone="subdued" />}
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              {isDraft && (
+                <span style={{ display: "inline-flex", width: 16, height: 16, flex: "0 0 auto" }}>
+                  <Icon source={EditIcon} tone="subdued" />
+                </span>
+              )}
               <Text variant="bodyMd" fontWeight="semibold" as="span" tone={isDraft ? "subdued" : undefined}>
                 {c.title}
               </Text>
-            </InlineStack>
+            </div>
             <Text variant="bodySm" tone="subdued" as="span">
               {SOURCE_LABELS[c.source]} · {c.membership} · {c.products} products
             </Text>
