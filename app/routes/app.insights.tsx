@@ -8,5 +8,5 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function Insights() {
-  return <InsightsView />;
+  return <InsightsView basePath="/app" />;
 }

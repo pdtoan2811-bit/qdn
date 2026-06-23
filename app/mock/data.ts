@@ -84,6 +84,21 @@ export function getCollection(id: string) {
   return COLLECTIONS.find((c) => c.id === id) ?? null;
 }
 
+/** Per-collection performance stats for the Insights table (with a CTR trendline). */
+export const COLLECTION_TRENDS: Record<
+  string,
+  { revenue: string; uplift: string; convRate: string; ctrTrend: number[] }
+> = {
+  "c-1001": { revenue: "$18.2k", uplift: "+1.6pt", convRate: "3.1%", ctrTrend: [3.6, 3.8, 4.1, 4.0, 4.5, 4.8, 5.0, 5.2] },
+  "c-1002": { revenue: "$9.4k", uplift: "+0.7pt", convRate: "2.4%", ctrTrend: [3.5, 3.4, 3.6, 3.8, 3.7, 3.9, 4.0, 4.1] },
+  "c-1003": { revenue: "$14.8k", uplift: "+1.1pt", convRate: "2.8%", ctrTrend: [3.9, 4.2, 4.0, 4.3, 4.6, 4.5, 4.7, 4.8] },
+  "c-1004": { revenue: "$3.1k", uplift: "-0.4pt", convRate: "1.6%", ctrTrend: [3.6, 3.4, 3.3, 3.1, 3.2, 3.0, 2.9, 2.9] },
+  "c-1005": { revenue: "$1.2k", uplift: "0.0pt", convRate: "1.9%", ctrTrend: [3.3, 3.4, 3.3, 3.4, 3.3, 3.4, 3.4, 3.4] },
+  "c-1006": { revenue: "$22.6k", uplift: "+2.0pt", convRate: "3.7%", ctrTrend: [4.1, 4.4, 4.8, 5.2, 5.5, 5.7, 5.9, 6.1] },
+  "c-1007": { revenue: "$2.4k", uplift: "+0.3pt", convRate: "2.1%", ctrTrend: [3.4, 3.5, 3.6, 3.5, 3.7, 3.6, 3.8, 3.8] },
+  "c-1008": { revenue: "$7.8k", uplift: "+0.9pt", convRate: "2.6%", ctrTrend: [3.6, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4] },
+};
+
 export function collectionsBySource(source: CollectionSource | "all") {
   return source === "all" ? COLLECTIONS : COLLECTIONS.filter((c) => c.source === source);
 }

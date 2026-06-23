@@ -9,16 +9,26 @@ import {
   InlineGrid,
   Text,
   Badge,
+  Link,
   Select,
   DataTable,
   Box,
   Divider,
 } from "@shopify/polaris";
 
-import { CTR_SERIES, EVENTS, EVENT_LABELS, METRICS } from "../mock/data";
+import {
+  CTR_SERIES,
+  EVENTS,
+  EVENT_LABELS,
+  METRICS,
+  COLLECTIONS,
+  COLLECTION_TRENDS,
+  signalLabel,
+} from "../mock/data";
 import CustomerEventsTab from "./CustomerEventsTab";
+import Sparkline from "./Sparkline";
 
-export default function InsightsView() {
+export default function InsightsView({ basePath = "/app" }: { basePath?: string }) {
   const [tab, setTab] = useState(0);
 
   const tabs = [
@@ -28,11 +38,11 @@ export default function InsightsView() {
   ];
 
   return (
-    <Page title="Insights">
+    <Page title="Insights" fullWidth>
       <Card padding="0">
         <Tabs tabs={tabs} selected={tab} onSelect={setTab} />
         <Box padding="400">
-          {tab === 0 && <OverviewTab />}
+          {tab === 0 && <OverviewTab basePath={basePath} />}
           {tab === 1 && <CustomerEventsTab />}
           {tab === 2 && <EventLogTab />}
         </Box>
@@ -43,9 +53,35 @@ export default function InsightsView() {
 
 /* ---------- Overview ---------- */
 
-function OverviewTab() {
+function upliftTone(uplift: string): "success" | "critical" | undefined {
+  if (uplift.startsWith("+") && !uplift.startsWith("+0.0")) return "success";
+  if (uplift.startsWith("-")) return "critical";
+  return undefined;
+}
+
+function OverviewTab({ basePath }: { basePath: string }) {
   const series = CTR_SERIES;
   const max = Math.max(...series);
+
+  const rows = COLLECTIONS.map((c) => {
+    const t = COLLECTION_TRENDS[c.id];
+    const tone = upliftTone(t.uplift);
+    return [
+      <Link key={c.id} url={`${basePath}/collections/${c.id}`} removeUnderline>
+        {c.title}
+      </Link>,
+      c.activeRule ? signalLabel(c.activeRule) : "—",
+      c.ctr,
+      <Box key={`${c.id}-spark`} minWidth="96px">
+        <Sparkline data={t.ctrTrend} />
+      </Box>,
+      c.views30d,
+      t.revenue,
+      <Badge key={`${c.id}-up`} tone={tone === "critical" ? "critical" : tone === "success" ? "success" : undefined}>
+        {t.uplift}
+      </Badge>,
+    ];
+  });
 
   return (
     <BlockStack gap="500">
@@ -81,6 +117,34 @@ function OverviewTab() {
           </Card>
         ))}
       </InlineGrid>
+
+      {/* Per-collection performance with an embedded CTR trendline. */}
+      <Card padding="0">
+        <Box padding="400" paddingBlockEnd="200">
+          <InlineStack align="space-between" blockAlign="center">
+            <Text as="h3" variant="headingMd">
+              Performance by collection
+            </Text>
+            <Text as="span" variant="bodySm" tone="subdued">
+              CTR trend = last 8 weeks
+            </Text>
+          </InlineStack>
+        </Box>
+        <DataTable
+          columnContentTypes={["text", "text", "numeric", "text", "numeric", "numeric", "text"]}
+          headings={[
+            "Collection",
+            "Signal",
+            "CTR (30d)",
+            "CTR trend",
+            "Views (30d)",
+            "Revenue",
+            "Uplift",
+          ]}
+          rows={rows}
+          hoverable
+        />
+      </Card>
 
       <Layout>
         <Layout.Section>
