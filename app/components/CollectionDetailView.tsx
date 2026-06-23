@@ -11,6 +11,7 @@ import {
   Button,
   Select,
   Checkbox,
+  ChoiceList,
   TextField,
   Divider,
   Box,
@@ -37,10 +38,68 @@ export default function CollectionDetailView({
   id: string;
   basePath?: string;
 }) {
+  const isNew = id === "new";
   const collection = getCollection(id);
   const [tab, setTab] = useState(0);
   const [signal, setSignal] = useState<string>(collection?.activeRule ?? SORT_SIGNALS[0].value);
   const [schedule, setSchedule] = useState<string>(collection?.schedule ?? "Daily");
+  const [name, setName] = useState("");
+  const [membership, setMembership] = useState<string[]>(["manual"]);
+
+  if (isNew) {
+    const memb = membership[0] === "automated" ? "Automated" : "Manual";
+    return (
+      <Page
+        title="Create collection"
+        backAction={{ content: "Collections", url: `${basePath}/collections` }}
+        primaryAction={{
+          content: "Create collection",
+          url: `${basePath}/collections`,
+          disabled: !name.trim(),
+        }}
+        secondaryActions={[{ content: "Cancel", url: `${basePath}/collections` }]}
+        fullWidth
+      >
+        <BlockStack gap="400">
+          <Card>
+            <BlockStack gap="400">
+              <Text as="h3" variant="headingMd">
+                Collection details
+              </Text>
+              <TextField
+                label="Collection name"
+                value={name}
+                onChange={setName}
+                autoComplete="off"
+                placeholder="e.g. Summer Essentials"
+              />
+              <ChoiceList
+                title="How are products added?"
+                choices={[
+                  { label: "Manually — I'll pick products", value: "manual" },
+                  { label: "Automatically — by conditions (tag, type, price…)", value: "automated" },
+                ]}
+                selected={membership}
+                onChange={setMembership}
+              />
+              <Text as="p" variant="bodySm" tone="subdued">
+                Creates a real Shopify collection in your store, then applies the sort below.
+              </Text>
+            </BlockStack>
+          </Card>
+          <SetupTab
+            signal={signal}
+            setSignal={setSignal}
+            schedule={schedule}
+            setSchedule={setSchedule}
+            membership={memb}
+            source="qsortby"
+            hideActions
+          />
+        </BlockStack>
+      </Page>
+    );
+  }
 
   if (!collection) {
     return (
@@ -119,6 +178,7 @@ function SetupTab({
   setSchedule,
   membership,
   source,
+  hideActions = false,
 }: {
   signal: string;
   setSignal: (v: string) => void;
@@ -126,6 +186,7 @@ function SetupTab({
   setSchedule: (v: string) => void;
   membership: string;
   source: string;
+  hideActions?: boolean;
 }) {
   const [windowPreset, setWindowPreset] = useState("7d");
   const [customVal, setCustomVal] = useState("14");
@@ -230,9 +291,11 @@ function SetupTab({
               </BlockStack>
             </Card>
 
-            <InlineStack>
-              <Button variant="primary">Save changes</Button>
-            </InlineStack>
+            {!hideActions && (
+              <InlineStack>
+                <Button variant="primary">Save changes</Button>
+              </InlineStack>
+            )}
           </BlockStack>
         </Layout.Section>
 

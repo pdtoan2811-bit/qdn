@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { useNavigate } from "@remix-run/react";
 import {
   Page,
@@ -15,12 +15,6 @@ import {
   Button,
   Popover,
   ActionList,
-  Modal,
-  TextField,
-  FormLayout,
-  Select,
-  ChoiceList,
-  Banner,
   useIndexResourceState,
 } from "@shopify/polaris";
 import { ImageIcon, MenuHorizontalIcon } from "@shopify/polaris-icons";
@@ -29,7 +23,6 @@ import StatusFilter from "./StatusFilter";
 import { CollectionStatusBadge, COLLECTION_STATUS_OPTIONS } from "./statusBadge";
 import {
   COLLECTIONS,
-  SORT_SIGNALS,
   SOURCE_LABELS,
   signalLabel,
   type CollectionRow,
@@ -54,12 +47,6 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
   const [sortIndex, setSortIndex] = useState(1);
   const [sortDir, setSortDir] = useState<"ascending" | "descending">("ascending");
   const [menuId, setMenuId] = useState<string | null>(null);
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [membership, setMembership] = useState<string[]>(["manual"]);
-  const [signal, setSignal] = useState(SORT_SIGNALS[0].value);
-  const closeModal = useCallback(() => setModalOpen(false), []);
 
   const matchesStatus = (c: CollectionRow) =>
     statusFilter.length === 0 || statusFilter.includes(c.sortStatus);
@@ -180,7 +167,7 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
     <Page
       title="Collections"
       subtitle="Apply smart, event-driven sorting to any collection — from Shopify or created here."
-      primaryAction={{ content: "Create collection", onAction: () => setModalOpen(true) }}
+      primaryAction={{ content: "Create collection", onAction: () => navigate(`${basePath}/collections/new`) }}
     >
       <BlockStack gap="400">
         {/* Summary stats */}
@@ -236,47 +223,6 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
           </Tabs>
         </Card>
       </BlockStack>
-
-      {/* Create-in-app flow (real Shopify collection + sort in one step). */}
-      <Modal
-        open={modalOpen}
-        onClose={closeModal}
-        title="Create collection"
-        primaryAction={{ content: "Create & apply sort", onAction: closeModal }}
-        secondaryActions={[{ content: "Cancel", onAction: closeModal }]}
-      >
-        <Modal.Section>
-          <FormLayout>
-            <Banner tone="info">
-              This creates a real Shopify collection in your store and applies a smart sort in one
-              step.
-            </Banner>
-            <TextField
-              label="Collection title"
-              value={name}
-              onChange={setName}
-              autoComplete="off"
-              placeholder="e.g. Summer Essentials"
-            />
-            <ChoiceList
-              title="How are products added?"
-              choices={[
-                { label: "Manually — I'll pick products", value: "manual" },
-                { label: "Automatically — by conditions (tag, type, price…)", value: "automated" },
-              ]}
-              selected={membership}
-              onChange={setMembership}
-            />
-            <Select
-              label="Smart sort signal"
-              options={SORT_SIGNALS.map((s) => ({ label: s.label, value: s.value }))}
-              value={signal}
-              onChange={(v) => setSignal(v as typeof signal)}
-              helpText="You can preview and test this before it goes live."
-            />
-          </FormLayout>
-        </Modal.Section>
-      </Modal>
     </Page>
   );
 }
