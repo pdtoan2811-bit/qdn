@@ -18,6 +18,7 @@ import {
 import { CheckCircleIcon, CircleUpIcon } from "@shopify/polaris-icons";
 
 import { METRICS, ONBOARDING_STEPS, RULES, signalLabel } from "../mock/data";
+import { RuleStatusBadge } from "./statusBadge";
 
 /** Shared Dashboard body. `basePath` is "/app" (embedded) or "/preview" (local). */
 export default function DashboardView({ basePath = "/app" }: { basePath?: string }) {
@@ -125,9 +126,7 @@ export default function DashboardView({ basePath = "/app" }: { basePath?: string
                             {signalLabel(rule.signal)} · {rule.schedule}
                           </Text>
                         </BlockStack>
-                        <Badge tone={rule.status === "Active" ? "success" : undefined}>
-                          {rule.status}
-                        </Badge>
+                        <RuleStatusBadge status={rule.status} />
                       </InlineStack>
                     </ResourceItem>
                   )}

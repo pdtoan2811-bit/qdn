@@ -16,6 +16,7 @@ export type StatusOption = {
   value: string;
   /** Polaris Badge tone — renders the real status pill as the visual cue. */
   tone?: BadgeProps["tone"];
+  icon?: BadgeProps["icon"];
 };
 
 /** A dropdown checklist filter (Popover + multi-select ChoiceList) with status badges. */
@@ -35,7 +36,11 @@ export default function StatusFilter({
 
   const choices = options.map((o) => ({
     value: o.value,
-    label: <Badge tone={o.tone}>{o.label}</Badge>,
+    label: (
+      <Badge tone={o.tone} icon={o.icon}>
+        {o.label}
+      </Badge>
+    ),
   }));
 
   const activator = (

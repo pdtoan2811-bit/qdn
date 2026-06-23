@@ -11,6 +11,10 @@ import {
   InlineStack,
   InlineGrid,
   Box,
+  Thumbnail,
+  Button,
+  Popover,
+  ActionList,
   Modal,
   TextField,
   FormLayout,
@@ -19,15 +23,17 @@ import {
   Banner,
   useIndexResourceState,
 } from "@shopify/polaris";
-import StatusFilter from "./StatusFilter";
+import { ImageIcon, MenuHorizontalIcon } from "@shopify/polaris-icons";
 
+import StatusFilter from "./StatusFilter";
+import { CollectionStatusBadge, COLLECTION_STATUS_OPTIONS } from "./statusBadge";
 import {
   COLLECTIONS,
   SORT_SIGNALS,
   SOURCE_LABELS,
-  SORT_STATUS_META,
   signalLabel,
   type CollectionRow,
+  type SortStatus,
 } from "../mock/data";
 
 const TABS: { id: string; label: string; filter: (c: CollectionRow) => boolean }[] = [
@@ -37,30 +43,37 @@ const TABS: { id: string; label: string; filter: (c: CollectionRow) => boolean }
   { id: "smart", label: "Smart collections", filter: (c) => c.source === "smart" },
 ];
 
-const STATUS_OPTIONS = [
-  { label: "Live", value: "Live", tone: "success" as const },
-  { label: "Testing", value: "Testing", tone: "attention" as const },
-  { label: "Draft", value: "Draft", tone: "info" as const },
-  { label: "Paused", value: "Paused", tone: "warning" as const },
-  { label: "No smart sort", value: "Off" },
-];
+const STATUS_ORDER: Record<SortStatus, number> = { Live: 0, Paused: 1, Draft: 2, Archived: 3 };
+const count = (s: SortStatus) => COLLECTIONS.filter((c) => c.sortStatus === s).length;
 
 export default function CollectionsView({ basePath = "/app" }: { basePath?: string }) {
   const navigate = useNavigate();
   const [selectedTab, setSelectedTab] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [sortIndex, setSortIndex] = useState(0);
+  const [sortDir, setSortDir] = useState<"ascending" | "descending">("ascending");
+  const [menuId, setMenuId] = useState<string | null>(null);
+
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState("");
   const [membership, setMembership] = useState<string[]>(["manual"]);
   const [signal, setSignal] = useState(SORT_SIGNALS[0].value);
-
   const closeModal = useCallback(() => setModalOpen(false), []);
-
-  const [statusFilter, setStatusFilter] = useState<string[]>([]);
 
   const matchesStatus = (c: CollectionRow) =>
     statusFilter.length === 0 || statusFilter.includes(c.sortStatus);
 
-  const rowsData = COLLECTIONS.filter(TABS[selectedTab].filter).filter(matchesStatus);
+  const sortVal = (c: CollectionRow): string | number =>
+    sortIndex === 0 ? c.title.toLowerCase() : sortIndex === 1 ? STATUS_ORDER[c.sortStatus] : parseFloat(c.ctr);
+
+  const rowsData = COLLECTIONS.filter(TABS[selectedTab].filter)
+    .filter(matchesStatus)
+    .sort((a, b) => {
+      const av = sortVal(a);
+      const bv = sortVal(b);
+      const cmp = av < bv ? -1 : av > bv ? 1 : 0;
+      return sortDir === "ascending" ? cmp : -cmp;
+    });
 
   const tabs = TABS.map((t) => ({
     id: t.id,
@@ -69,17 +82,12 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
     panelID: `panel-${t.id}`,
   }));
 
-  // Summary stats across all collections.
-  const liveCount = COLLECTIONS.filter((c) => c.sortStatus === "Live").length;
-  const testingCount = COLLECTIONS.filter((c) => c.sortStatus === "Testing").length;
-  const draftCount = COLLECTIONS.filter((c) => c.sortStatus === "Draft").length;
-
   const { selectedResources, allResourcesSelected, handleSelectionChange } =
     useIndexResourceState(rowsData as unknown as { [key: string]: unknown }[]);
 
   const renderRow = (c: CollectionRow, index: number) => {
-    const meta = SORT_STATUS_META[c.sortStatus];
-    const isDraft = c.sortStatus === "Draft";
+    const needsAttention = c.sortStatus === "Draft";
+    const isLive = c.sortStatus === "Live";
     return (
       <IndexTable.Row
         id={c.id}
@@ -89,28 +97,80 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
         onClick={() => navigate(`${basePath}/collections/${c.id}`)}
       >
         <IndexTable.Cell>
-          <BlockStack gap="050">
-            <Text variant="bodyMd" fontWeight="semibold" as="span" tone={isDraft ? "subdued" : undefined}>
-              {c.title}
-            </Text>
-            <Text variant="bodySm" tone="subdued" as="span">
-              {SOURCE_LABELS[c.source]} · {c.membership} · {c.products} products
+          <InlineStack gap="300" blockAlign="center" wrap={false}>
+            <Thumbnail source={ImageIcon} size="small" alt="" />
+            <BlockStack gap="050">
+              <InlineStack gap="150" blockAlign="center" wrap={false}>
+                <Text variant="bodyMd" fontWeight="semibold" as="span">
+                  {c.title}
+                </Text>
+                {needsAttention && (
+                  <Badge tone="attention" size="small">
+                    Needs setup
+                  </Badge>
+                )}
+              </InlineStack>
+              <Text variant="bodySm" tone="subdued" as="span">
+                {SOURCE_LABELS[c.source]} · {c.membership} · {c.products} products
+              </Text>
+            </BlockStack>
+          </InlineStack>
+        </IndexTable.Cell>
+
+        {/* Merged Sort column: status + signal */}
+        <IndexTable.Cell>
+          <BlockStack gap="100" inlineAlign="start">
+            <CollectionStatusBadge status={c.sortStatus} />
+            <Text as="span" variant="bodySm" tone="subdued">
+              {c.activeRule ? signalLabel(c.activeRule) : "No signal"}
             </Text>
           </BlockStack>
         </IndexTable.Cell>
-        <IndexTable.Cell>
-          <Badge tone={meta.tone} progress={c.sortStatus === "Live" ? "complete" : "incomplete"}>
-            {meta.label}
-          </Badge>
-        </IndexTable.Cell>
-        <IndexTable.Cell>{c.activeRule ? signalLabel(c.activeRule) : "—"}</IndexTable.Cell>
+
         <IndexTable.Cell>{c.schedule}</IndexTable.Cell>
         <IndexTable.Cell>
-          <Text as="span" variant="bodyMd" alignment="end">
+          <Text as="span" variant="bodyMd" alignment="end" numeric>
             {c.ctr}
           </Text>
         </IndexTable.Cell>
         <IndexTable.Cell>{c.lastSorted}</IndexTable.Cell>
+
+        {/* Row overflow actions */}
+        <IndexTable.Cell>
+          <div onClick={(e) => e.stopPropagation()}>
+            <InlineStack align="end">
+              <Popover
+                active={menuId === c.id}
+                onClose={() => setMenuId(null)}
+                activator={
+                  <Button
+                    icon={MenuHorizontalIcon}
+                    variant="tertiary"
+                    accessibilityLabel={`Actions for ${c.title}`}
+                    onClick={() => setMenuId(menuId === c.id ? null : c.id)}
+                  />
+                }
+              >
+                <ActionList
+                  actionRole="menuitem"
+                  items={[
+                    isLive
+                      ? { content: "Pause sort", onAction: () => setMenuId(null) }
+                      : { content: "Resume sort", onAction: () => setMenuId(null) },
+                    { content: "Run now", onAction: () => setMenuId(null) },
+                    {
+                      content: "Edit",
+                      onAction: () => {
+                        setMenuId(null);
+                        navigate(`${basePath}/collections/${c.id}`);
+                      },
+                    },
+                  ]}
+                />
+              </Popover>
+            </InlineStack>
+          </div>
+        </IndexTable.Cell>
       </IndexTable.Row>
     );
   };
@@ -125,9 +185,9 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
         {/* Summary stats */}
         <InlineGrid columns={{ xs: 2, sm: 4 }} gap="300">
           <StatTile label="Collections" value={String(COLLECTIONS.length)} />
-          <StatTile label="Smart sort live" value={String(liveCount)} tone="success" />
-          <StatTile label="In testing" value={String(testingCount)} tone="attention" />
-          <StatTile label="Draft" value={String(draftCount)} tone="subdued" />
+          <StatTile label="Live" value={String(count("Live"))} tone="success" />
+          <StatTile label="Needs setup" value={String(count("Draft"))} tone="attention" />
+          <StatTile label="Paused" value={String(count("Paused"))} tone="subdued" />
         </InlineGrid>
 
         <Card padding="0">
@@ -135,8 +195,8 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
             <Box padding="300" borderBlockEndWidth="025" borderColor="border">
               <InlineStack gap="300" blockAlign="center">
                 <StatusFilter
-                  label="Smart sort status"
-                  options={STATUS_OPTIONS}
+                  label="Status"
+                  options={COLLECTION_STATUS_OPTIONS}
                   selected={statusFilter}
                   onChange={setStatusFilter}
                 />
@@ -150,13 +210,20 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
               itemCount={rowsData.length}
               selectedItemsCount={allResourcesSelected ? "All" : selectedResources.length}
               onSelectionChange={handleSelectionChange}
+              sortable={[true, true, false, true, false, false]}
+              sortColumnIndex={sortIndex}
+              sortDirection={sortDir}
+              onSort={(index, direction) => {
+                setSortIndex(index);
+                setSortDir(direction);
+              }}
               headings={[
                 { title: "Collection" },
-                { title: "Smart sort" },
-                { title: "Signal" },
+                { title: "Sort" },
                 { title: "Schedule" },
                 { title: "CTR (30d)", alignment: "end" },
                 { title: "Last sorted" },
+                { title: "Actions", hidden: true, alignment: "end" },
               ]}
               promotedBulkActions={[
                 { content: "Apply smart sort", onAction: () => {} },
@@ -194,10 +261,7 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
               title="How are products added?"
               choices={[
                 { label: "Manually — I'll pick products", value: "manual" },
-                {
-                  label: "Automatically — by conditions (tag, type, price…)",
-                  value: "automated",
-                },
+                { label: "Automatically — by conditions (tag, type, price…)", value: "automated" },
               ]}
               selected={membership}
               onChange={setMembership}
@@ -225,8 +289,7 @@ function StatTile({
   value: string;
   tone?: "success" | "attention" | "subdued";
 }) {
-  const valueTone =
-    tone === "success" ? "success" : tone === "attention" ? "caution" : undefined;
+  const valueTone = tone === "success" ? "success" : tone === "attention" ? "caution" : undefined;
   return (
     <Card>
       <BlockStack gap="100">

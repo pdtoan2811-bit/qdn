@@ -23,12 +23,12 @@ import {
   getCollection,
   SORT_SIGNALS,
   SOURCE_LABELS,
-  SORT_STATUS_META,
   SORT_RUNS,
   PRODUCTS,
   signalLabel,
 } from "../mock/data";
 import ProductSortTable from "./ProductSortTable";
+import { CollectionStatusBadge } from "./statusBadge";
 
 export default function CollectionDetailView({
   id,
@@ -52,15 +52,15 @@ export default function CollectionDetailView({
     );
   }
 
-  const meta = SORT_STATUS_META[collection.sortStatus];
-
-  // Primary action shifts with the lifecycle.
+  // Primary action shifts with the status.
   const primaryAction =
     collection.sortStatus === "Live"
       ? { content: "Pause smart sort" }
-      : collection.sortStatus === "Testing"
-        ? { content: "Go live" }
-        : { content: "Apply smart sort" };
+      : collection.sortStatus === "Paused"
+        ? { content: "Resume smart sort" }
+        : collection.sortStatus === "Archived"
+          ? { content: "Restore collection" }
+          : { content: "Apply smart sort" };
 
   // Preview & test is the far-right (last) step before going live.
   const tabs = [
@@ -77,9 +77,7 @@ export default function CollectionDetailView({
       titleMetadata={
         <InlineStack gap="200">
           <Badge>{SOURCE_LABELS[collection.source]}</Badge>
-          <Badge tone={meta.tone} progress={collection.sortStatus === "Live" ? "complete" : "incomplete"}>
-            {meta.label}
-          </Badge>
+          <CollectionStatusBadge status={collection.sortStatus} />
         </InlineStack>
       }
       subtitle={`${collection.membership} collection · ${collection.products} products`}

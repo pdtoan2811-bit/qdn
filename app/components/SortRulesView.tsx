@@ -2,17 +2,9 @@ import { useState } from "react";
 import { useNavigate } from "@remix-run/react";
 import { Page, Card, IndexTable, Badge, Text, Box, EmptyState, InlineStack } from "@shopify/polaris";
 
-import { RULES, signalLabel, type RuleStatus } from "../mock/data";
+import { RULES, signalLabel } from "../mock/data";
 import StatusFilter from "./StatusFilter";
-
-const statusTone = (s: RuleStatus): "success" | "warning" | "info" | undefined =>
-  s === "Active" ? "success" : s === "Paused" ? "warning" : "info";
-
-const STATUS_OPTIONS = [
-  { label: "Active", value: "Active", tone: "success" as const },
-  { label: "Draft", value: "Draft", tone: "info" as const },
-  { label: "Paused", value: "Paused", tone: "warning" as const },
-];
+import { RuleStatusBadge, RULE_STATUS_OPTIONS } from "./statusBadge";
 
 export default function SortRulesView({ basePath = "/app" }: { basePath?: string }) {
   const navigate = useNavigate();
@@ -21,7 +13,7 @@ export default function SortRulesView({ basePath = "/app" }: { basePath?: string
   const rules = RULES.filter((r) => statusFilter.length === 0 || statusFilter.includes(r.status));
 
   const rows = rules.map((rule, index) => {
-    const isDraft = rule.status === "Draft";
+    const isOff = rule.status === "Off";
     return (
       <IndexTable.Row
         id={rule.id}
@@ -30,7 +22,7 @@ export default function SortRulesView({ basePath = "/app" }: { basePath?: string
         onClick={() => navigate(`${basePath}/sort-rules/${rule.id}`)}
       >
         <IndexTable.Cell>
-          <Text variant="bodyMd" fontWeight="semibold" as="span" tone={isDraft ? "subdued" : undefined}>
+          <Text variant="bodyMd" fontWeight="semibold" as="span" tone={isOff ? "subdued" : undefined}>
             {rule.name}
           </Text>
         </IndexTable.Cell>
@@ -40,14 +32,12 @@ export default function SortRulesView({ basePath = "/app" }: { basePath?: string
           <Badge tone={rule.schedule === "Real-time" ? "info" : undefined}>{rule.schedule}</Badge>
         </IndexTable.Cell>
         <IndexTable.Cell>
-          <Text as="span" tone={isDraft ? "subdued" : undefined}>
+          <Text as="span" tone={isOff ? "subdued" : undefined}>
             {rule.lastRun}
           </Text>
         </IndexTable.Cell>
         <IndexTable.Cell>
-          <Badge tone={statusTone(rule.status)} progress={isDraft ? "incomplete" : undefined}>
-            {rule.status}
-          </Badge>
+          <RuleStatusBadge status={rule.status} />
         </IndexTable.Cell>
       </IndexTable.Row>
     );
@@ -60,16 +50,16 @@ export default function SortRulesView({ basePath = "/app" }: { basePath?: string
     >
       <Card padding="0">
         <Box padding="300" borderBlockEndWidth="025" borderColor="border">
-          <InlineStack align="space-between" blockAlign="center">
-            <Text as="span" variant="bodySm" tone="subdued">
-              {rules.length} of {RULES.length} rules
-            </Text>
+          <InlineStack gap="300" blockAlign="center">
             <StatusFilter
               label="Status"
-              options={STATUS_OPTIONS}
+              options={RULE_STATUS_OPTIONS}
               selected={statusFilter}
               onChange={setStatusFilter}
             />
+            <Text as="span" variant="bodySm" tone="subdued">
+              {rules.length} of {RULES.length} rules
+            </Text>
           </InlineStack>
         </Box>
         {rules.length === 0 ? (
