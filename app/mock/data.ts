@@ -30,28 +30,80 @@ export function signalLabel(signal: SortSignal) {
   return SORT_SIGNALS.find((s) => s.value === signal)?.label ?? signal;
 }
 
+/** Where the collection came from. Drives the Collections tabs. */
+export type CollectionSource = "shopify" | "qsortby" | "smart";
+
+/** The sort lifecycle — one status that carries a collection through setup → debug → live. */
+export type SortStatus = "Off" | "Draft" | "Testing" | "Live" | "Paused";
+
+export const SOURCE_LABELS: Record<CollectionSource, string> = {
+  shopify: "From Shopify",
+  qsortby: "From qSortBy",
+  smart: "Smart collection",
+};
+
+/** Tone + copy for each step of the sort lifecycle. */
+export const SORT_STATUS_META: Record<
+  SortStatus,
+  { label: string; tone: "info" | "attention" | "success" | "warning" | undefined; help: string }
+> = {
+  Off: { label: "No smart sort", tone: undefined, help: "Using Shopify's default order." },
+  Draft: { label: "Draft", tone: "info", help: "Configured but not applied yet." },
+  Testing: { label: "Testing", tone: "attention", help: "Previewing the new order — not live on your storefront." },
+  Live: { label: "Live", tone: "success", help: "Actively re-sorting on your storefront." },
+  Paused: { label: "Paused", tone: "warning", help: "Smart sort is paused; order is frozen." },
+};
+
 export type CollectionRow = {
   id: string;
   title: string;
+  source: CollectionSource;
+  /** Shopify collection membership type. */
+  membership: "Manual" | "Automated";
   products: number;
-  type: "Smart" | "Manual";
   activeRule: SortSignal | null;
+  sortStatus: SortStatus;
+  schedule: "Real-time" | "Hourly" | "Daily" | "Manual";
+  ctr: string;
+  views30d: string;
   lastSorted: string;
-  status: "Active" | "Paused" | "Draft";
 };
 
 export const COLLECTIONS: CollectionRow[] = [
-  { id: "c-1001", title: "Best Sellers", products: 84, type: "Smart", activeRule: "BEST_SELLERS", lastSorted: "2 hours ago", status: "Active" },
-  { id: "c-1002", title: "New Arrivals", products: 42, type: "Smart", activeRule: "NEWEST", lastSorted: "1 day ago", status: "Active" },
-  { id: "c-1003", title: "Summer Collection", products: 126, type: "Manual", activeRule: "TRENDING", lastSorted: "3 hours ago", status: "Active" },
-  { id: "c-1004", title: "Clearance", products: 57, type: "Smart", activeRule: "MOST_INVENTORY", lastSorted: "5 days ago", status: "Paused" },
-  { id: "c-1005", title: "Editor's Picks", products: 18, type: "Manual", activeRule: "MANUAL", lastSorted: "Never", status: "Draft" },
-  { id: "c-1006", title: "Trending Now", products: 33, type: "Smart", activeRule: "HIGHEST_CTR", lastSorted: "30 minutes ago", status: "Active" },
+  { id: "c-1001", title: "Best Sellers", source: "shopify", membership: "Manual", products: 84, activeRule: "BEST_SELLERS", sortStatus: "Live", schedule: "Daily", ctr: "5.2%", views30d: "18.4k", lastSorted: "2 hours ago" },
+  { id: "c-1002", title: "New Arrivals", source: "shopify", membership: "Automated", products: 42, activeRule: "NEWEST", sortStatus: "Live", schedule: "Real-time", ctr: "4.1%", views30d: "9.7k", lastSorted: "Live" },
+  { id: "c-1003", title: "Summer Edit", source: "qsortby", membership: "Manual", products: 126, activeRule: "TRENDING", sortStatus: "Testing", schedule: "Hourly", ctr: "4.8%", views30d: "12.1k", lastSorted: "Preview only" },
+  { id: "c-1004", title: "Clearance", source: "shopify", membership: "Automated", products: 57, activeRule: "MOST_INVENTORY", sortStatus: "Paused", schedule: "Daily", ctr: "2.9%", views30d: "5.3k", lastSorted: "5 days ago" },
+  { id: "c-1005", title: "Editor's Picks", source: "qsortby", membership: "Manual", products: 18, activeRule: null, sortStatus: "Off", schedule: "Manual", ctr: "3.4%", views30d: "2.2k", lastSorted: "Never" },
+  { id: "c-1006", title: "Trending Now", source: "smart", membership: "Automated", products: 33, activeRule: "HIGHEST_CTR", sortStatus: "Live", schedule: "Real-time", ctr: "6.1%", views30d: "21.8k", lastSorted: "30 minutes ago" },
+  { id: "c-1007", title: "Back in Stock", source: "smart", membership: "Automated", products: 29, activeRule: "MOST_INVENTORY", sortStatus: "Draft", schedule: "Hourly", ctr: "3.8%", views30d: "4.6k", lastSorted: "Never" },
+  { id: "c-1008", title: "Gift Guide", source: "qsortby", membership: "Manual", products: 24, activeRule: "HIGHEST_REVENUE", sortStatus: "Live", schedule: "Daily", ctr: "4.4%", views30d: "7.0k", lastSorted: "6 hours ago" },
 ];
 
 export function getCollection(id: string) {
   return COLLECTIONS.find((c) => c.id === id) ?? null;
 }
+
+export function collectionsBySource(source: CollectionSource | "all") {
+  return source === "all" ? COLLECTIONS : COLLECTIONS.filter((c) => c.source === source);
+}
+
+/** Mocked run history for the collection detail "monitor + debug" panel. */
+export type SortRun = {
+  id: string;
+  time: string;
+  signal: SortSignal;
+  moved: number;
+  status: "Success" | "Skipped" | "Failed";
+  note: string;
+};
+
+export const SORT_RUNS: SortRun[] = [
+  { id: "run-1", time: "Today, 09:12", signal: "BEST_SELLERS", moved: 14, status: "Success", note: "Reordered via collectionReorderProducts job #A91" },
+  { id: "run-2", time: "Yesterday, 09:10", signal: "BEST_SELLERS", moved: 9, status: "Success", note: "Reordered 9 products" },
+  { id: "run-3", time: "2 days ago, 09:11", signal: "BEST_SELLERS", moved: 0, status: "Skipped", note: "No ranking change since last run" },
+  { id: "run-4", time: "3 days ago, 09:09", signal: "BEST_SELLERS", moved: 21, status: "Success", note: "Initial sort applied" },
+];
 
 export type RuleRow = {
   id: string;
