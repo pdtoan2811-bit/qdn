@@ -19,7 +19,7 @@ import {
   Banner,
   useIndexResourceState,
 } from "@shopify/polaris";
-import StatusFilter, { STATUS_COLORS } from "./StatusFilter";
+import StatusFilter from "./StatusFilter";
 
 import {
   COLLECTIONS,
@@ -38,11 +38,11 @@ const TABS: { id: string; label: string; filter: (c: CollectionRow) => boolean }
 ];
 
 const STATUS_OPTIONS = [
-  { label: "Live", value: "Live", color: STATUS_COLORS.Live },
-  { label: "Testing", value: "Testing", color: STATUS_COLORS.Testing },
-  { label: "Draft", value: "Draft", color: STATUS_COLORS.Draft },
-  { label: "Paused", value: "Paused", color: STATUS_COLORS.Paused },
-  { label: "No smart sort", value: "Off", color: STATUS_COLORS.Off },
+  { label: "Live", value: "Live", tone: "success" as const },
+  { label: "Testing", value: "Testing", tone: "attention" as const },
+  { label: "Draft", value: "Draft", tone: "info" as const },
+  { label: "Paused", value: "Paused", tone: "warning" as const },
+  { label: "No smart sort", value: "Off" },
 ];
 
 export default function CollectionsView({ basePath = "/app" }: { basePath?: string }) {
@@ -133,16 +133,16 @@ export default function CollectionsView({ basePath = "/app" }: { basePath?: stri
         <Card padding="0">
           <Tabs tabs={tabs} selected={selectedTab} onSelect={setSelectedTab}>
             <Box padding="300" borderBlockEndWidth="025" borderColor="border">
-              <InlineStack align="space-between" blockAlign="center">
-                <Text as="span" variant="bodySm" tone="subdued">
-                  {rowsData.length} {rowsData.length === 1 ? "collection" : "collections"}
-                </Text>
+              <InlineStack gap="300" blockAlign="center">
                 <StatusFilter
                   label="Smart sort status"
                   options={STATUS_OPTIONS}
                   selected={statusFilter}
                   onChange={setStatusFilter}
                 />
+                <Text as="span" variant="bodySm" tone="subdued">
+                  {rowsData.length} {rowsData.length === 1 ? "collection" : "collections"}
+                </Text>
               </InlineStack>
             </Box>
             <IndexTable

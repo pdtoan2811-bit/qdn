@@ -1,30 +1,24 @@
 import { useState, useCallback } from "react";
-import { Popover, Button, Box, ChoiceList, BlockStack, InlineStack, Text } from "@shopify/polaris";
+import {
+  Popover,
+  Button,
+  Box,
+  ChoiceList,
+  BlockStack,
+  InlineStack,
+  Badge,
+  type BadgeProps,
+} from "@shopify/polaris";
 import { FilterIcon } from "@shopify/polaris-icons";
 
 export type StatusOption = {
   label: string;
   value: string;
-  /** CSS color for the leading dot — a quick visual cue. */
-  color?: string;
+  /** Polaris Badge tone — renders the real status pill as the visual cue. */
+  tone?: BadgeProps["tone"];
 };
 
-function Dot({ color }: { color?: string }) {
-  return (
-    <span
-      style={{
-        display: "inline-block",
-        width: 10,
-        height: 10,
-        borderRadius: "50%",
-        background: color ?? "var(--p-color-border)",
-        flex: "0 0 auto",
-      }}
-    />
-  );
-}
-
-/** A dropdown checklist filter (Popover + multi-select ChoiceList) with status dots. */
+/** A dropdown checklist filter (Popover + multi-select ChoiceList) with status badges. */
 export default function StatusFilter({
   label = "Status",
   options,
@@ -41,14 +35,7 @@ export default function StatusFilter({
 
   const choices = options.map((o) => ({
     value: o.value,
-    label: (
-      <InlineStack gap="200" blockAlign="center" wrap={false}>
-        <Dot color={o.color} />
-        <Text as="span" variant="bodyMd">
-          {o.label}
-        </Text>
-      </InlineStack>
-    ),
+    label: <Badge tone={o.tone}>{o.label}</Badge>,
   }));
 
   const activator = (
@@ -58,7 +45,7 @@ export default function StatusFilter({
   );
 
   return (
-    <Popover active={open} activator={activator} onClose={() => setOpen(false)} preferredAlignment="right">
+    <Popover active={open} activator={activator} onClose={() => setOpen(false)} preferredAlignment="left">
       <Box padding="300" minWidth="240px">
         <BlockStack gap="200">
           <ChoiceList
@@ -81,13 +68,3 @@ export default function StatusFilter({
     </Popover>
   );
 }
-
-/** Shared status colors so dots match the badges. */
-export const STATUS_COLORS: Record<string, string> = {
-  Live: "var(--p-color-bg-fill-success)",
-  Testing: "var(--p-color-bg-fill-caution)",
-  Draft: "var(--p-color-bg-fill-info)",
-  Paused: "var(--p-color-bg-fill-warning)",
-  Off: "var(--p-color-border)",
-  Active: "var(--p-color-bg-fill-success)",
-};

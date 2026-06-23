@@ -3,15 +3,15 @@ import { useNavigate } from "@remix-run/react";
 import { Page, Card, IndexTable, Badge, Text, Box, EmptyState, InlineStack } from "@shopify/polaris";
 
 import { RULES, signalLabel, type RuleStatus } from "../mock/data";
-import StatusFilter, { STATUS_COLORS } from "./StatusFilter";
+import StatusFilter from "./StatusFilter";
 
 const statusTone = (s: RuleStatus): "success" | "warning" | "info" | undefined =>
   s === "Active" ? "success" : s === "Paused" ? "warning" : "info";
 
 const STATUS_OPTIONS = [
-  { label: "Active", value: "Active", color: STATUS_COLORS.Active },
-  { label: "Draft", value: "Draft", color: STATUS_COLORS.Draft },
-  { label: "Paused", value: "Paused", color: STATUS_COLORS.Paused },
+  { label: "Active", value: "Active", tone: "success" as const },
+  { label: "Draft", value: "Draft", tone: "info" as const },
+  { label: "Paused", value: "Paused", tone: "warning" as const },
 ];
 
 export default function SortRulesView({ basePath = "/app" }: { basePath?: string }) {
